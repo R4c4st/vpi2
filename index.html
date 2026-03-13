@@ -30,31 +30,38 @@
     .app{min-height:100vh;padding:18px}
     .shell{max-width:1500px;margin:0 auto}
     .topbar{display:none}
-    .hero{margin-top:16px;background:linear-gradient(135deg,#10253f 0%,#0f4f84 52%,#2b82cf 100%);color:#fff;border-radius:28px;padding:20px 24px;box-shadow:0 18px 46px rgba(10,33,61,.22);position:sticky;top:12px;z-index:30;transition:padding .28s ease,border-radius .28s ease,transform .28s ease,opacity .28s ease}
-    .hero.compact{padding:10px 18px;border-radius:20px}
-    .hero-brand{transition:all .22s ease;overflow:hidden}
-    .hero.compact .hero-brand{max-height:0;opacity:0;margin:0;pointer-events:none}
-    .hero.compact .statusbar{margin-top:10px}
-    .hero.compact .hero-strip{margin-top:0}
-    .hero-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+    .hero{margin-top:16px;background:linear-gradient(135deg,#10253f 0%,#0f4f84 52%,#2b82cf 100%);color:#fff;border-radius:28px;padding:20px 24px;box-shadow:0 18px 46px rgba(10,33,61,.22);position:sticky;top:12px;z-index:30}
+    /* ── MODE COMPACT : barre unique badge + boutons ── */
+    .hero.compact{padding:7px 10px 7px 14px;border-radius:20px}
+    .hero.compact .hero-brand{max-height:0;opacity:0;overflow:hidden;margin:0;pointer-events:none}
+    .hero-brand{max-height:120px;opacity:1;overflow:hidden;transition:opacity .18s ease}
+    .hero.compact .statusbar{display:none}
+    /* hero-top en compact = flex row unique */
+    .hero.compact .hero-top{flex-wrap:nowrap;align-items:center;gap:6px}
+    .hero.compact .hero-actions-top{flex-shrink:0;flex-wrap:nowrap;gap:0}
+    .hero.compact .hero-brand-stack{display:none}
+    /* Badge aligné inline */
+    .hero.compact .autosave-badge{white-space:nowrap;flex-shrink:0;position:relative;padding-right:14px}
+    .hero.compact .autosave-badge::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:1px;height:18px;background:rgba(255,255,255,.2)}
+    /* hero-strip en compact : inline, scroll horizontal, pills serrées */
+    .hero-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;transition:margin .3s ease}
+    .hero.compact .hero-strip{margin-top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;flex:1;min-width:0;padding-left:8px}
+    .hero.compact .hero-strip::-webkit-scrollbar{display:none}
+    .hero.compact .hero-strip button{flex-shrink:0;padding:6px 10px;font-size:11px}
+    .hero-strip button{padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.12);font-size:12px;font-weight:800;color:#fff;border:none;transition:background .18s ease;cursor:pointer}
+    .hero-strip button:hover{background:rgba(255,255,255,.2)}
+    .hero-top{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
     .hero-brand-stack{display:grid;gap:10px}
     .hero-brand h1{margin:0;font-size:34px;line-height:1.0;font-family:"Avenir Next",Inter,Segoe UI,Arial,sans-serif;font-weight:900;letter-spacing:-0.03em;text-shadow:0 2px 12px rgba(0,0,0,.12)}
     .hero-brand h1 span{opacity:.82;font-weight:700}
     .hero-brand p{display:none}
-    .hero-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
     .hero-actions-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-    .hero-actions .btn,.hero-actions .btn.primary,.hero-actions .btn.ok,.hero-actions .btn.warn{padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.12);font-size:12px;font-weight:800;color:#fff;border:none;box-shadow:none;min-height:auto;line-height:1.2}
-    .hero-actions .btn:hover,.hero-actions .btn.primary:hover,.hero-actions .btn.ok:hover,.hero-actions .btn.warn:hover{background:rgba(255,255,255,.18)}
-    .hero-actions .btn.warn{background:linear-gradient(135deg,#ce7b08,#eea51a);color:#fff}
-    .brand h1{margin:0;font-size:28px;line-height:1.02}.brand p{margin:7px 0 0;color:var(--muted);max-width:760px}
-    .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-    .btn{border:none;background:#fff;color:var(--text);padding:12px 15px;border-radius:16px;font-weight:800;box-shadow:0 8px 22px rgba(11,25,45,.08)}
+    .btn{border:none;background:#fff;color:var(--text);padding:12px 15px;border-radius:16px;font-weight:800;box-shadow:0 8px 22px rgba(11,25,45,.08);cursor:pointer}
     .btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff}
     .btn.ok{background:linear-gradient(135deg,#0b8b65,#10b981);color:#fff}
     .btn.warn{background:linear-gradient(135deg,#ce7b08,#eea51a);color:#fff}
     .btn.danger{background:linear-gradient(135deg,#b93131,#d44949);color:#fff}
-    .hero h2{margin:0 0 8px;font-size:30px}.hero p{margin:0;color:rgba(255,255,255,.88);max-width:950px}.hero-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hero-strip button{padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.12);font-size:12px;font-weight:800;color:#fff;border:none}
-    .hero-strip button:hover{background:rgba(255,255,255,.18)}
+    .hero h2{margin:0 0 8px;font-size:30px}.hero p{margin:0;color:rgba(255,255,255,.88);max-width:950px}
     .demo-bubble{position:fixed;right:20px;top:96px;z-index:80;background:#132742;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 16px 40px rgba(11,25,45,.22);display:none;max-width:320px}
     .demo-bubble.show{display:block}
     .device-frame{transition:all .28s ease}
@@ -67,19 +74,40 @@
     .status-card .v{font-size:22px;font-weight:900;margin-top:6px}
     .status-card .m{font-size:12px;color:rgba(255,255,255,.82);margin-top:6px}
     .workspace-shell{display:grid;gap:16px;margin-top:18px}
-    .module-switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:sticky;top:118px;z-index:12;transition:all .22s ease;transform-origin:top center}
-    .module-switcher.compact{opacity:0;max-height:0;overflow:hidden;pointer-events:none;transform:translateY(-12px) scale(.98);margin:0;padding:0}
-    .module-tile{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:14px;cursor:pointer;transition:all .24s ease}
-    .module-tile:hover{box-shadow:0 18px 36px rgba(11,25,45,.12)}
-    .module-tile:hover{transform:translateY(-1px)}
+    .module-switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:sticky;top:118px;z-index:12}
+    .module-switcher.compact{display:flex!important;gap:0;padding:4px;background:linear-gradient(135deg,#0d2040 0%,#0f4b80 55%,#1d78c6 100%);border-radius:22px;box-shadow:0 14px 40px rgba(10,33,61,.32),inset 0 1px 0 rgba(255,255,255,.08)}
+    .module-tile{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:14px;cursor:pointer;transition:all .28s cubic-bezier(.4,0,.2,1)}
+    .module-tile:hover{box-shadow:0 18px 36px rgba(11,25,45,.12);transform:translateY(-1px)}
     .module-tile.active{background:linear-gradient(135deg,#132742 0%,#0f4b80 58%,#1d78c6 100%);color:#fff;border-color:transparent;box-shadow:0 18px 46px rgba(10,33,61,.22)}
-    .module-tile h4{margin:0 0 6px;font-size:16px}
-    .module-tile p{min-height:34px}
-    .module-tile p{margin:0;font-size:12px;color:var(--muted)}
+    .module-tile h4{margin:0 0 6px;font-size:16px;transition:font-size .25s ease,margin .25s ease}
+    .module-tile p{margin:0;font-size:12px;color:var(--muted);min-height:34px;transition:all .22s ease}
     .module-tile.active p{color:rgba(255,255,255,.82)}
-    .module-tile .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+    .module-tile .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;transition:all .22s ease}
     .module-tile .mini span{display:block;padding:7px 8px;border-radius:12px;background:#f3f8fd;font-size:11px;font-weight:800;color:#24496a;text-align:center}
     .module-tile.active .mini span{background:rgba(255,255,255,.14);color:#fff}
+    /* Compact tile */
+    .module-switcher.compact .module-tile{flex:1;background:transparent!important;border:none!important;border-radius:18px!important;box-shadow:none!important;padding:9px 14px!important;display:flex!important;align-items:center!important;gap:11px;color:rgba(255,255,255,.55);min-height:0}
+    .module-switcher.compact .module-tile:hover{transform:none;background:rgba(255,255,255,.07)!important;color:rgba(255,255,255,.85)}
+    .module-switcher.compact .module-tile.active{background:rgba(255,255,255,.13)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
+    .module-switcher.compact .module-tile h4{font-size:12px!important;font-weight:800!important;margin:0!important;letter-spacing:.01em;color:inherit!important}
+    .module-switcher.compact .module-tile p,.module-switcher.compact .module-tile .mini,.module-switcher.compact .module-tile .module-health-bar{display:none!important}
+    /* Séparateurs entre tiles en mode compact */
+    .module-switcher.compact .module-tile:not(:last-child){border-right:1px solid rgba(255,255,255,.1)!important;border-radius:18px 0 0 18px!important}
+    .module-switcher.compact .module-tile:last-child{border-radius:0 18px 18px 0!important}
+    /* Anneau de progression SVG */
+    .ring-wrap{display:none;position:relative;flex-shrink:0;align-items:center;justify-content:center;width:40px;height:40px}
+    .module-switcher.compact .ring-wrap{display:flex}
+    .ring-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+    .ring-pct{position:relative;font-size:9px;font-weight:900;color:#fff;letter-spacing:-.02em;z-index:1}
+    /* Méta compact */
+    .tile-compact-info{display:none;flex-direction:column;gap:2px;min-width:0;flex:1}
+    .module-switcher.compact .tile-compact-info{display:flex}
+    .tile-compact-label{font-size:11px;font-weight:700;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tile-compact-meta-txt{font-size:10px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .module-switcher.compact .module-tile.active .tile-compact-meta-txt{color:rgba(255,255,255,.75)}
+    /* Flèche active indicator */
+    .tile-active-dot{display:none;width:6px;height:6px;border-radius:50%;background:#35d9a4;box-shadow:0 0 0 3px rgba(53,217,164,.25);flex-shrink:0}
+    .module-switcher.compact .module-tile.active .tile-active-dot{display:block}
     .workspace{display:block}
     .module{display:none;background:var(--panel);border:1px solid rgba(20,58,94,.08);border-radius:24px;box-shadow:var(--shadow);overflow:hidden;min-height:720px}
     .module.active{display:flex;flex-direction:column}
@@ -161,6 +189,7 @@
 <body>
   <div class="app">
     <div class="shell">
+      <div id="heroSentinel" style="height:1px;pointer-events:none;position:absolute;top:0;left:0;width:1px"></div>
       <div class="hero">
         <div class="hero-top">
           <div class="hero-actions-top">
@@ -172,16 +201,16 @@
             </div>
             <div class="autosave-badge"><span class="autosave-dot"></span><span id="autosaveText">Session active</span></div>
           </div>
-        </div>
-        <div class="hero-strip">
-          <button class="btn warn" onclick="openNotebook()">Bloc-notes terrain</button>
-          <button class="btn" onclick="document.getElementById('globalPhotoInput').click()">Photo / image</button>
-          <button class="btn" onclick="document.getElementById('globalDocInput').click()">Documents / PDF</button>
-          <button class="btn" onclick="saveSession()">Sauvegarder</button>
-          <button class="btn" onclick="exportJSON()">Exporter JSON</button>
-          <button class="btn" onclick="document.getElementById('jsonImport').click()">Importer JSON</button>
-          <button class="btn primary" onclick="refreshPreview()">Prévisualiser</button>
-          <button class="btn ok" onclick="printPreview()">PDF</button>
+          <div class="hero-strip">
+            <button class="btn warn" onclick="openNotebook()">Bloc-notes terrain</button>
+            <button class="btn" onclick="document.getElementById('globalPhotoInput').click()">Photo / image</button>
+            <button class="btn" onclick="document.getElementById('globalDocInput').click()">Documents / PDF</button>
+            <button class="btn" onclick="saveSession()">Sauvegarder</button>
+            <button class="btn" onclick="exportJSON()">Exporter JSON</button>
+            <button class="btn" onclick="document.getElementById('jsonImport').click()">Importer JSON</button>
+            <button class="btn primary" onclick="refreshPreview()">Prévisualiser</button>
+            <button class="btn ok" onclick="printPreview()">PDF</button>
+          </div>
         </div>
         <div class="statusbar">
           <div class="status-card"><div class="k">Avant-vente / VPI</div><div class="v" id="heroVpiStatus">0%</div><div class="m" id="heroVpiMeta">0 capture · 0 matériel</div></div>
@@ -194,18 +223,56 @@
       <div class="workspace-shell">
         <div class="module-switcher" id="moduleSwitcher">
           <div class="module-tile active" id="tile-vpi" onclick="focusModule('vpi')">
+            <!-- Compact mode elements -->
+            <div class="ring-wrap">
+              <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
+                <circle id="ringArcVpi" cx="18" cy="18" r="14" fill="none" stroke="#35d9a4" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>
+              </svg>
+              <span class="ring-pct" id="ringPctVpi">0%</span>
+            </div>
+            <div class="tile-compact-info">
+              <span class="tile-compact-label">VPI</span>
+              <span class="tile-compact-meta-txt" id="tileVpiMetaCompact">0 capture · 0 matériel</span>
+            </div>
+            <div class="tile-active-dot"></div>
+            <!-- Normal mode elements -->
             <h4>Avant-vente / VPI</h4>
             <p>Qualification, relevé site, captures terrain, matériel pressenti.</p>
             <div class="mini"><span id="tileVpiPct">0%</span><span id="tileVpiMeta">0 capture</span></div>
             <div class="module-health-bar"><span id="tileVpiBar"></span></div>
           </div>
           <div class="module-tile" id="tile-tech" onclick="focusModule('tech')">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
+                <circle id="ringArcTech" cx="18" cy="18" r="14" fill="none" stroke="#f9a838" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>
+              </svg>
+              <span class="ring-pct" id="ringPctTech">0%</span>
+            </div>
+            <div class="tile-compact-info">
+              <span class="tile-compact-label">Dossier technique</span>
+              <span class="tile-compact-meta-txt" id="tileTechMetaCompact">0 jour · 0 fourniture</span>
+            </div>
+            <div class="tile-active-dot"></div>
             <h4>Dossier technique</h4>
             <p>Reprise du VPI, planning, fournitures, plans et documents.</p>
             <div class="mini"><span id="tileTechPct">0%</span><span id="tileTechMeta">0 jour</span></div>
             <div class="module-health-bar"><span id="tileTechBar"></span></div>
           </div>
           <div class="module-tile" id="tile-doe" onclick="focusModule('doe')">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
+                <circle id="ringArcDoe" cx="18" cy="18" r="14" fill="none" stroke="#35a6ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>
+              </svg>
+              <span class="ring-pct" id="ringPctDoe">0%</span>
+            </div>
+            <div class="tile-compact-info">
+              <span class="tile-compact-label">DOE</span>
+              <span class="tile-compact-meta-txt" id="tileDoeMetaCompact">0 document · 0 recette</span>
+            </div>
+            <div class="tile-active-dot"></div>
             <h4>DOE</h4>
             <p>Documents installés, recettage, photos finales et livrable.</p>
             <div class="mini"><span id="tileDoePct">0%</span><span id="tileDoeMeta">0 document</span></div>
@@ -693,24 +760,35 @@
 
     function qs(id){ return document.getElementById(id); }
 
-    let lastScrollY = 0;
-    function updateHeroCompactOnScroll(){
+    let _heroIsCompact = false;
+
+    function setHeroCompact(compact){
+      if(_heroIsCompact === compact) return;
+      _heroIsCompact = compact;
       const hero = document.querySelector('.hero');
       const switcher = document.getElementById('moduleSwitcher');
-      if(!hero) return;
-      const y = window.scrollY || 0;
-      const scrollingDown = y > lastScrollY;
-      const shouldCompact = y > 80;
-      hero.classList.toggle('compact', shouldCompact);
+      hero?.classList.toggle('compact', compact);
+      switcher?.classList.toggle('compact', compact);
       if(switcher){
-        if(shouldCompact && scrollingDown){
-          switcher.classList.add('compact');
-        } else if(y < 40 || !scrollingDown){
-          switcher.classList.remove('compact');
+        if(compact){
+          const heroH = hero ? hero.offsetHeight : 60;
+          switcher.style.top = (12 + heroH + 8) + 'px';
+        } else {
+          switcher.style.top = '118px';
         }
       }
-      lastScrollY = y;
     }
+
+    function initCompactObserver(){
+      const sentinel = document.getElementById('heroSentinel');
+      if(!sentinel){ return; }
+      const observer = new IntersectionObserver(
+        ([entry]) => setHeroCompact(!entry.isIntersecting),
+        { threshold: 0, rootMargin: '0px' }
+      );
+      observer.observe(sentinel);
+    }
+
 
     function showDemoBubble(title, text){
       const bubble = qs('demoBubble');
@@ -1151,6 +1229,24 @@
       });
     }
 
+    function updateRings(vpi, tech, doe){
+      const CIRC = 87.96;
+      function setRing(arcId, pctId, metaId, pct, metaTxt){
+        const arc = document.getElementById(arcId);
+        const pctEl = document.getElementById(pctId);
+        const metaEl = document.getElementById(metaId);
+        if(arc) arc.style.strokeDashoffset = (CIRC * (1 - pct / 100)).toFixed(2);
+        if(pctEl) pctEl.textContent = pct + '%';
+        if(metaEl) metaEl.textContent = metaTxt;
+      }
+      setRing('ringArcVpi','ringPctVpi','tileVpiMetaCompact', vpi,
+        `${state.photos.filter(p=>p.target==='VPI').length} capture · ${state.vpi.selectedEquipment.length} matériel`);
+      setRing('ringArcTech','ringPctTech','tileTechMetaCompact', tech,
+        `${state.tech.planning.length} jour · ${state.tech.supplies.length} fourniture`);
+      setRing('ringArcDoe','ringPctDoe','tileDoeMetaCompact', doe,
+        `${state.documents.filter(d=>d.target==='DOE'||d.target==='Dossier technique').length} doc · ${state.doe.tests.length} recette`);
+    }
+
     function renderHeroStatus(){
       const vpi = computeCompletion('vpi');
       const tech = computeCompletion('tech');
@@ -1174,6 +1270,8 @@
       if(qs('tileVpiBar')) qs('tileVpiBar').style.width = `${vpi}%`;
       if(qs('tileTechBar')) qs('tileTechBar').style.width = `${tech}%`;
       if(qs('tileDoeBar')) qs('tileDoeBar').style.width = `${doe}%`;
+
+      updateRings(vpi, tech, doe);
 
       if(qs('vpiHeaderClient')) qs('vpiHeaderClient').textContent = state.vpi.clientCompany || '—';
       if(qs('vpiHeaderCaptures')) qs('vpiHeaderCaptures').textContent = String(state.photos.filter(p=>p.target==='VPI').length);
@@ -1488,8 +1586,7 @@
       setUiSectionLabels();
       ensureNotebookBase();
       updateAutosaveText('Session active');
-      window.addEventListener('scroll', updateHeroCompactOnScroll);
-      updateHeroCompactOnScroll();
+      initCompactObserver();
       restoreSession();
       initCaptureEditor();
       bindBasicFields();
