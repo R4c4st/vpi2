@@ -1,1601 +1,581 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>OCI Connect</title>
-  <style>
-    :root{
-      --bg:#eef4fb;
-      --bg2:#e7eff9;
-      --panel:#ffffff;
-      --panel-soft:#f8fbff;
-      --line:#d9e4f0;
-      --text:#15263a;
-      --muted:#6a7c92;
-      --primary:#0f4f84;
-      --primary2:#1f78c8;
-      --accent:#d6285d;
-      --ok:#11976f;
-      --warn:#d18610;
-      --danger:#c53737;
-      --shadow:0 16px 40px rgba(11,25,45,.10);
-      --radius:22px;
-      --sans:Inter,Segoe UI,Arial,sans-serif;
-    }
-    *{box-sizing:border-box}
-    html,body{margin:0;padding:0;background:linear-gradient(145deg,var(--bg),var(--bg2));color:var(--text);font-family:var(--sans)}
-    button,input,select,textarea{font:inherit}
-    button{cursor:pointer}
-    .app{min-height:100vh;padding:18px}
-    .shell{max-width:1500px;margin:0 auto}
-    .topbar{display:none}
-    .hero{margin-top:16px;background:linear-gradient(135deg,#10253f 0%,#0f4f84 52%,#2b82cf 100%);color:#fff;border-radius:28px;padding:20px 24px;box-shadow:0 18px 46px rgba(10,33,61,.22);position:sticky;top:12px;z-index:30}
-    /* ── MODE COMPACT : barre unique badge + boutons ── */
-    .hero.compact{padding:7px 10px 7px 14px;border-radius:20px}
-    .hero.compact .hero-brand{max-height:0;opacity:0;overflow:hidden;margin:0;pointer-events:none}
-    .hero-brand{max-height:120px;opacity:1;overflow:hidden;transition:opacity .18s ease}
-    .hero.compact .statusbar{display:none}
-    /* hero-top en compact = flex row unique */
-    .hero.compact .hero-top{flex-wrap:nowrap;align-items:center;gap:6px}
-    .hero.compact .hero-actions-top{flex-shrink:0;flex-wrap:nowrap;gap:0}
-    .hero.compact .hero-brand-stack{display:none}
-    /* Badge aligné inline */
-    .hero.compact .autosave-badge{white-space:nowrap;flex-shrink:0;position:relative;padding-right:14px}
-    .hero.compact .autosave-badge::after{content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);width:1px;height:18px;background:rgba(255,255,255,.2)}
-    /* hero-strip en compact : inline, scroll horizontal, pills serrées */
-    .hero-strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;transition:margin .3s ease}
-    .hero.compact .hero-strip{margin-top:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;flex:1;min-width:0;padding-left:8px}
-    .hero.compact .hero-strip::-webkit-scrollbar{display:none}
-    .hero.compact .hero-strip button{flex-shrink:0;padding:6px 10px;font-size:11px}
-    .hero-strip button{padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.12);font-size:12px;font-weight:800;color:#fff;border:none;transition:background .18s ease;cursor:pointer}
-    .hero-strip button:hover{background:rgba(255,255,255,.2)}
-    .hero-top{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
-    .hero-brand-stack{display:grid;gap:10px}
-    .hero-brand h1{margin:0;font-size:34px;line-height:1.0;font-family:"Avenir Next",Inter,Segoe UI,Arial,sans-serif;font-weight:900;letter-spacing:-0.03em;text-shadow:0 2px 12px rgba(0,0,0,.12)}
-    .hero-brand h1 span{opacity:.82;font-weight:700}
-    .hero-brand p{display:none}
-    .hero-actions-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
-    .btn{border:none;background:#fff;color:var(--text);padding:12px 15px;border-radius:16px;font-weight:800;box-shadow:0 8px 22px rgba(11,25,45,.08);cursor:pointer}
-    .btn.primary{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff}
-    .btn.ok{background:linear-gradient(135deg,#0b8b65,#10b981);color:#fff}
-    .btn.warn{background:linear-gradient(135deg,#ce7b08,#eea51a);color:#fff}
-    .btn.danger{background:linear-gradient(135deg,#b93131,#d44949);color:#fff}
-    .hero h2{margin:0 0 8px;font-size:30px}.hero p{margin:0;color:rgba(255,255,255,.88);max-width:950px}
-    .demo-bubble{position:fixed;right:20px;top:96px;z-index:80;background:#132742;color:#fff;border-radius:18px;padding:12px 14px;box-shadow:0 16px 40px rgba(11,25,45,.22);display:none;max-width:320px}
-    .demo-bubble.show{display:block}
-    .device-frame{transition:all .28s ease}
-    .device-tablet .shell{max-width:900px}
-    .device-tablet .topbar,.device-tablet .hero,.device-tablet .workspace-shell{max-width:900px;margin-left:auto;margin-right:auto}
-    .device-pc .shell{max-width:1500px}
-    .statusbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
-    .status-card{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:12px 14px;backdrop-filter:blur(3px)}
-    .status-card .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.72)}
-    .status-card .v{font-size:22px;font-weight:900;margin-top:6px}
-    .status-card .m{font-size:12px;color:rgba(255,255,255,.82);margin-top:6px}
-    .workspace-shell{display:grid;gap:16px;margin-top:18px}
-    .module-switcher{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:sticky;top:118px;z-index:12}
-    .module-switcher.compact{display:flex!important;gap:0;padding:4px;background:linear-gradient(135deg,#0d2040 0%,#0f4b80 55%,#1d78c6 100%);border-radius:22px;box-shadow:0 14px 40px rgba(10,33,61,.32),inset 0 1px 0 rgba(255,255,255,.08)}
-    .module-tile{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:14px;cursor:pointer;transition:all .28s cubic-bezier(.4,0,.2,1)}
-    .module-tile:hover{box-shadow:0 18px 36px rgba(11,25,45,.12);transform:translateY(-1px)}
-    .module-tile.active{background:linear-gradient(135deg,#132742 0%,#0f4b80 58%,#1d78c6 100%);color:#fff;border-color:transparent;box-shadow:0 18px 46px rgba(10,33,61,.22)}
-    .module-tile h4{margin:0 0 6px;font-size:16px;transition:font-size .25s ease,margin .25s ease}
-    .module-tile p{margin:0;font-size:12px;color:var(--muted);min-height:34px;transition:all .22s ease}
-    .module-tile.active p{color:rgba(255,255,255,.82)}
-    .module-tile .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;transition:all .22s ease}
-    .module-tile .mini span{display:block;padding:7px 8px;border-radius:12px;background:#f3f8fd;font-size:11px;font-weight:800;color:#24496a;text-align:center}
-    .module-tile.active .mini span{background:rgba(255,255,255,.14);color:#fff}
-    /* Compact tile */
-    .module-switcher.compact .module-tile{flex:1;background:transparent!important;border:none!important;border-radius:18px!important;box-shadow:none!important;padding:9px 14px!important;display:flex!important;align-items:center!important;gap:11px;color:rgba(255,255,255,.55);min-height:0}
-    .module-switcher.compact .module-tile:hover{transform:none;background:rgba(255,255,255,.07)!important;color:rgba(255,255,255,.85)}
-    .module-switcher.compact .module-tile.active{background:rgba(255,255,255,.13)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}
-    .module-switcher.compact .module-tile h4{font-size:12px!important;font-weight:800!important;margin:0!important;letter-spacing:.01em;color:inherit!important}
-    .module-switcher.compact .module-tile p,.module-switcher.compact .module-tile .mini,.module-switcher.compact .module-tile .module-health-bar{display:none!important}
-    /* Séparateurs entre tiles en mode compact */
-    .module-switcher.compact .module-tile:not(:last-child){border-right:1px solid rgba(255,255,255,.1)!important;border-radius:18px 0 0 18px!important}
-    .module-switcher.compact .module-tile:last-child{border-radius:0 18px 18px 0!important}
-    /* Anneau de progression SVG */
-    .ring-wrap{display:none;position:relative;flex-shrink:0;align-items:center;justify-content:center;width:40px;height:40px}
-    .module-switcher.compact .ring-wrap{display:flex}
-    .ring-wrap svg{position:absolute;inset:0;width:100%;height:100%}
-    .ring-pct{position:relative;font-size:9px;font-weight:900;color:#fff;letter-spacing:-.02em;z-index:1}
-    /* Méta compact */
-    .tile-compact-info{display:none;flex-direction:column;gap:2px;min-width:0;flex:1}
-    .module-switcher.compact .tile-compact-info{display:flex}
-    .tile-compact-label{font-size:11px;font-weight:700;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .tile-compact-meta-txt{font-size:10px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .module-switcher.compact .module-tile.active .tile-compact-meta-txt{color:rgba(255,255,255,.75)}
-    /* Flèche active indicator */
-    .tile-active-dot{display:none;width:6px;height:6px;border-radius:50%;background:#35d9a4;box-shadow:0 0 0 3px rgba(53,217,164,.25);flex-shrink:0}
-    .module-switcher.compact .module-tile.active .tile-active-dot{display:block}
-    .workspace{display:block}
-    .module{display:none;background:var(--panel);border:1px solid rgba(20,58,94,.08);border-radius:24px;box-shadow:var(--shadow);overflow:hidden;min-height:720px}
-    .module.active{display:flex;flex-direction:column}
-    .capture-modal{position:fixed;inset:0;background:rgba(8,18,32,.56);display:none;align-items:center;justify-content:center;z-index:60;padding:24px}
-    .capture-modal.open{display:flex}
-    .capture-modal-panel{width:min(96vw,1500px);height:min(92vh,980px);background:#fff;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.28);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-    .capture-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff,#f7fbff)}
-    .capture-modal-body{padding:16px;overflow:auto}
-    .module-header{padding:18px 20px 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff,#f7fbff)}
-    .module-header-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
-    .module-kpi-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-    .module-kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
-    .module-kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-    .module-kpi .v{font-size:22px;font-weight:900;margin-top:4px}
-    .module-section-title{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
-    .soft-banner{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#ffffff,#f7fbff)}
-    .soft-banner .title{font-size:13px;font-weight:900;color:#18314d}
-    .soft-banner .desc{font-size:12px;color:var(--muted)}
-    .chip-row{display:flex;gap:8px;flex-wrap:wrap}
-    .soft-chip{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;background:#eef5ff;color:#29557c;font-size:11px;font-weight:800}
-    .section-divider{height:1px;background:linear-gradient(90deg,transparent,#dbe6f1,transparent);margin:2px 0}
-    .helper-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    .helper-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 8px 18px rgba(11,25,45,.04)}
-    .helper-card strong{display:block;margin-bottom:4px}
-    .autosave-badge{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:800;border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-    .autosave-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.16)}
-    .module-section-title h4{margin:0}
-    .table-wrap table tr:hover td{background:#fbfdff}
-    .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#8fbee8;box-shadow:0 0 0 3px rgba(31,120,200,.12)}
-    .module-header h3{margin:0;font-size:20px}.module-header p{margin:6px 0 0;color:var(--muted);font-size:13px}
-    .module-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.module-tabs button{border:none;background:#edf4fb;color:#24496a;padding:8px 11px;border-radius:999px;font-weight:800;font-size:12px}.module-tabs button.active{background:#dcebff;color:#0f4f84}
-    .module-body{padding:18px 20px 20px;overflow:auto;display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,#fbfdff 0%,#f5f9fe 100%)}
-    .card{background:var(--panel-soft);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 10px 24px rgba(11,25,45,.05)}
-    .card h4{margin:0 0 6px;font-size:16px;color:#18314d}.sub{color:var(--muted);font-size:12px;margin-bottom:10px}
-    .form-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;font-weight:800}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 11px;min-height:42px;color:var(--text)}.field textarea{min-height:88px;resize:vertical}
-    .span-12{grid-column:span 12}.span-9{grid-column:span 9}.span-8{grid-column:span 8}.span-6{grid-column:span 6}.span-4{grid-column:span 4}.span-3{grid-column:span 3}
-    .toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.toolbar .left,.toolbar .right{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .metric-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metric{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 8px 18px rgba(11,25,45,.04)}.metric .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.metric .v{font-size:28px;font-weight:900;margin-top:6px}
-    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}.table-wrap table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #edf2f8;text-align:left;font-size:12px;vertical-align:top}th{background:#f7fbff;color:#365170;position:sticky;top:0;z-index:1}
-    .list{display:grid;gap:10px}.item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}.item strong{display:block}.item .meta{font-size:12px;color:var(--muted);margin-top:4px}
-    .photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px}.photo-card img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;margin-top:8px}
-    .canvas-wrap{border:1px solid var(--line);border-radius:18px;background:#fff;padding:10px;overflow:auto}
-    .editor-layout{display:grid;grid-template-columns:320px 1fr;gap:12px}
-    .editor-tool-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .chip{display:inline-flex;align-items:center;padding:7px 10px;border-radius:999px;background:#e8f2ff;color:#235174;font-weight:800;font-size:12px}
-    .preview{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;min-height:360px;line-height:1.5;box-shadow:0 10px 24px rgba(11,25,45,.05)}
-    .portfolio-bar{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-top:16px}
-    .portfolio-card{background:var(--panel);border:1px solid rgba(20,58,94,.08);border-radius:24px;box-shadow:var(--shadow);padding:16px}
-    .portfolio-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
-    .portfolio-kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
-    .portfolio-kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-    .portfolio-kpi .v{font-size:22px;font-weight:900;margin-top:4px}
-    .portfolio-toolbar-2{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-    .portfolio-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .portfolio-filter input,.portfolio-filter select{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff}
-    .export-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-    .export-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
-    .portfolio-list{display:grid;gap:10px;max-height:220px;overflow:auto}
-    .portfolio-item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;transition:all .2s ease}
-    .portfolio-item:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(11,25,45,.08)}
-    .module-doc-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    .module-doc-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 8px 18px rgba(11,25,45,.04)}
-    .module-doc-card strong{display:block;margin-bottom:4px}
-    .quick-actions{display:flex;gap:8px;flex-wrap:wrap}
-    .small-note{font-size:11px;color:var(--muted)}
-    .module-health-bar{height:8px;border-radius:999px;background:#e7eef7;overflow:hidden;margin-top:8px}
-    .module-health-bar span{display:block;height:100%;background:linear-gradient(90deg,#0f4f84,#35a6ff);width:0}
-    .pdf-sheet{background:#fff;border:1px solid #dbe5ee;border-radius:18px;padding:18px;display:grid;gap:14px}
-    .pdf-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;border-bottom:2px solid #dbe5ee;padding-bottom:12px}
-    .pdf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .pdf-box{border:1px solid #dbe5ee;border-radius:14px;padding:12px;background:#fbfdff}
-    .pdf-box h5{margin:0 0 8px;font-size:14px}
-    .hidden{display:none!important}
-    @media (max-width:1300px){.module-switcher{grid-template-columns:1fr}}
-    @media (max-width:860px){.topbar{flex-direction:column}.form-grid{grid-template-columns:1fr}.span-12,.span-9,.span-8,.span-6,.span-4,.span-3{grid-column:span 1}.metric-row,.photo-grid{grid-template-columns:1fr}}
-    @media print{body *{visibility:hidden!important}#printRoot,#printRoot *{visibility:visible!important}#printRoot{position:absolute;inset:0;background:#fff;padding:20px}}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de mot de passe — Sécurisé</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0eff4;
+    --muted: #7a7a8a;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --green: #22d3a0;
+    --amber: #f59e0b;
+    --red: #f87171;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: -20%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(ellipse, rgba(108,99,255,0.12) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -30%;
+    right: -10%;
+    width: 50vw;
+    height: 50vw;
+    background: radial-gradient(ellipse, rgba(167,139,250,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 0 0 1px rgba(108,99,255,0.08), 0 32px 64px rgba(0,0,0,0.5);
+  }
+
+  .header {
+    margin-bottom: 2rem;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--accent2);
+    background: rgba(108,99,255,0.12);
+    border: 1px solid rgba(108,99,255,0.25);
+    border-radius: 100px;
+    padding: 4px 12px;
+    margin-bottom: 14px;
+    letter-spacing: 0.05em;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  h1 span { color: var(--accent2); }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+
+  /* Password output */
+  .pwd-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px 14px;
+    margin-bottom: 1rem;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+  }
+
+  .pwd-box:hover { border-color: var(--border2); }
+
+  .pwd-label {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .pwd-text {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 500;
+    word-break: break-all;
+    line-height: 1.7;
+    color: var(--text);
+    min-height: 28px;
+    letter-spacing: 0.04em;
+  }
+
+  .pwd-text.empty { color: var(--muted); font-size: 13px; }
+
+  /* Strength bar */
+  .strength-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+
+  .strength-track {
+    flex: 1;
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .strength-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease, background 0.3s ease;
+    width: 0%;
+  }
+
+  .strength-text {
+    font-size: 11px;
+    font-family: var(--mono);
+    min-width: 70px;
+    text-align: right;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* Section */
+  .section { margin-bottom: 1.5rem; }
+
+  .section-title {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* Slider */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .len-val {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent2);
+    min-width: 36px;
+    text-align: right;
+    line-height: 1;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 1px var(--accent);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--bg);
+    cursor: pointer;
+  }
+
+  /* Checkboxes */
+  .checks-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .check-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--muted);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+    user-select: none;
+    position: relative;
+  }
+
+  .check-label:hover { border-color: var(--border2); color: var(--text); }
+
+  .check-label input { display: none; }
+
+  .check-box {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid var(--border2);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    background: transparent;
+  }
+
+  .check-label input:checked ~ .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .check-label input:checked ~ .check-box::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+
+  .check-label input:checked ~ .check-box + span { color: var(--text); }
+
+  .check-label input:checked + .check-box { background: var(--accent); border-color: var(--accent); }
+  .check-label:has(input:checked) {
+    border-color: rgba(108,99,255,0.35);
+    background: rgba(108,99,255,0.08);
+    color: var(--text);
+  }
+
+  .checks-full { grid-column: 1 / -1; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 10px; margin-top: 1.5rem; }
+
+  .btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: 10px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    letter-spacing: 0.01em;
+  }
+
+  .btn-gen {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.35);
+  }
+
+  .btn-gen:hover { background: #7c74ff; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(108,99,255,0.45); }
+  .btn-gen:active { transform: scale(0.98); }
+
+  .btn-copy {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-copy:hover { border-color: var(--border2); background: rgba(255,255,255,0.05); }
+  .btn-copy:active { transform: scale(0.98); }
+
+  /* Copy toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--green);
+    color: #0a2e22;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 100px;
+    opacity: 0;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Warning */
+  .warn {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--red);
+    margin-top: 8px;
+    min-height: 16px;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .footer svg { flex-shrink: 0; margin-top: 1px; }
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="shell">
-      <div id="heroSentinel" style="height:1px;pointer-events:none;position:absolute;top:0;left:0;width:1px"></div>
-      <div class="hero">
-        <div class="hero-top">
-          <div class="hero-actions-top">
-            <div class="hero-brand-stack">
-              <div class="hero-brand">
-                <h1>OCI <span>Connect</span></h1>
-                <p>Logiciel métier avant-vente / VPI, dossier technique et DOE - Bloc-notes terrain transversal, photo, annotation et export</p>
-              </div>
-            </div>
-            <div class="autosave-badge"><span class="autosave-dot"></span><span id="autosaveText">Session active</span></div>
-          </div>
-          <div class="hero-strip">
-            <button class="btn warn" onclick="openNotebook()">Bloc-notes terrain</button>
-            <button class="btn" onclick="document.getElementById('globalPhotoInput').click()">Photo / image</button>
-            <button class="btn" onclick="document.getElementById('globalDocInput').click()">Documents / PDF</button>
-            <button class="btn" onclick="saveSession()">Sauvegarder</button>
-            <button class="btn" onclick="exportJSON()">Exporter JSON</button>
-            <button class="btn" onclick="document.getElementById('jsonImport').click()">Importer JSON</button>
-            <button class="btn primary" onclick="refreshPreview()">Prévisualiser</button>
-            <button class="btn ok" onclick="printPreview()">PDF</button>
-          </div>
-        </div>
-        <div class="statusbar">
-          <div class="status-card"><div class="k">Avant-vente / VPI</div><div class="v" id="heroVpiStatus">0%</div><div class="m" id="heroVpiMeta">0 capture · 0 matériel</div></div>
-          <div class="status-card"><div class="k">Dossier technique</div><div class="v" id="heroTechStatus">0%</div><div class="m" id="heroTechMeta">0 jour · 0 fourniture</div></div>
-          <div class="status-card"><div class="k">DOE</div><div class="v" id="heroDoeStatus">0%</div><div class="m" id="heroDoeMeta">0 document · 0 recette</div></div>
-          <div class="status-card"><div class="k">État global</div><div class="v" id="heroGlobalStatus">0%</div><div class="m" id="heroGlobalMeta">Base stable prête à enrichir</div></div>
-        </div>
-      </div>
 
-      <div class="workspace-shell">
-        <div class="module-switcher" id="moduleSwitcher">
-          <div class="module-tile active" id="tile-vpi" onclick="focusModule('vpi')">
-            <!-- Compact mode elements -->
-            <div class="ring-wrap">
-              <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
-                <circle id="ringArcVpi" cx="18" cy="18" r="14" fill="none" stroke="#35d9a4" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>
-              </svg>
-              <span class="ring-pct" id="ringPctVpi">0%</span>
-            </div>
-            <div class="tile-compact-info">
-              <span class="tile-compact-label">VPI</span>
-              <span class="tile-compact-meta-txt" id="tileVpiMetaCompact">0 capture · 0 matériel</span>
-            </div>
-            <div class="tile-active-dot"></div>
-            <!-- Normal mode elements -->
-            <h4>Avant-vente / VPI</h4>
-            <p>Qualification, relevé site, captures terrain, matériel pressenti.</p>
-            <div class="mini"><span id="tileVpiPct">0%</span><span id="tileVpiMeta">0 capture</span></div>
-            <div class="module-health-bar"><span id="tileVpiBar"></span></div>
-          </div>
-          <div class="module-tile" id="tile-tech" onclick="focusModule('tech')">
-            <div class="ring-wrap">
-              <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
-                <circle id="ringArcTech" cx="18" cy="18" r="14" fill="none" stroke="#f9a838" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>
-              </svg>
-              <span class="ring-pct" id="ringPctTech">0%</span>
-            </div>
-            <div class="tile-compact-info">
-              <span class="tile-compact-label">Dossier technique</span>
-              <span class="tile-compact-meta-txt" id="tileTechMetaCompact">0 jour · 0 fourniture</span>
-            </div>
-            <div class="tile-active-dot"></div>
-            <h4>Dossier technique</h4>
-            <p>Reprise du VPI, planning, fournitures, plans et documents.</p>
-            <div class="mini"><span id="tileTechPct">0%</span><span id="tileTechMeta">0 jour</span></div>
-            <div class="module-health-bar"><span id="tileTechBar"></span></div>
-          </div>
-          <div class="module-tile" id="tile-doe" onclick="focusModule('doe')">
-            <div class="ring-wrap">
-              <svg viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
-                <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
-                <circle id="ringArcDoe" cx="18" cy="18" r="14" fill="none" stroke="#35a6ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="87.96 87.96" stroke-dashoffset="87.96" transform="rotate(-90 18 18)" style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>
-              </svg>
-              <span class="ring-pct" id="ringPctDoe">0%</span>
-            </div>
-            <div class="tile-compact-info">
-              <span class="tile-compact-label">DOE</span>
-              <span class="tile-compact-meta-txt" id="tileDoeMetaCompact">0 document · 0 recette</span>
-            </div>
-            <div class="tile-active-dot"></div>
-            <h4>DOE</h4>
-            <p>Documents installés, recettage, photos finales et livrable.</p>
-            <div class="mini"><span id="tileDoePct">0%</span><span id="tileDoeMeta">0 document</span></div>
-            <div class="module-health-bar"><span id="tileDoeBar"></span></div>
-          </div>
-        </div>
+<div class="card">
+  <div class="header">
+    <div class="badge">crypto.getRandomValues · local only</div>
+    <h1>Générateur de<br><span>mot de passe</span></h1>
+    <p class="subtitle">100% local · zéro trace · zéro réseau</p>
+  </div>
 
-        <div class="workspace" id="workspace">
-        <section class="module active" id="module-vpi">
-          <div class="module-header">
-            <div class="module-header-top">
-              <div>
-                <h3>1. Avant-vente / VPI</h3>
-                <p>Qualification du besoin, relevé site, client, matériel pressenti, photos, annotations et premières décisions.</p>
-              </div>
-              <div><span class="chip">Module actif terrain / commerce</span></div>
-            </div>
-            <div class="module-kpi-row">
-              <div class="module-kpi"><div class="k">Client</div><div class="v" id="vpiHeaderClient">—</div></div>
-              <div class="module-kpi"><div class="k">Captures</div><div class="v" id="vpiHeaderCaptures">0</div></div>
-              <div class="module-kpi"><div class="k">Matériel</div><div class="v" id="vpiHeaderEquip">0</div></div>
-            </div>
-            <div class="module-tabs">
-              <button class="active">Client</button>
-              <button>Terrain</button>
-              <button>Matériel</button>
-            </div>
-          </div>
-          <div class="module-body">
-            <div class="soft-banner">
-              <div>
-                <div class="title">Guidage métier</div>
-                <div class="desc">Renseigner l’essentiel, joindre les captures utiles et valider le passage à l’étape suivante.</div>
-              </div>
-              <div class="chip-row">
-                <span class="soft-chip">Sauvegarde locale</span>
-                <span class="soft-chip">Compatible tactile</span>
-                <span class="soft-chip">Prêt pour export</span>
-              </div>
-            </div>
-            <div class="module-doc-strip">
-              <div class="module-doc-card"><strong>Pièces VPI</strong><div class="meta">Client, captures, matériel pressenti, note terrain.</div><div class="small-note">Base de qualification et de préparation.</div></div>
-              <div class="module-doc-card"><strong>Passage dossier technique</strong><div class="meta">Contexte, planning, fournitures, plans, documents.</div><div class="small-note">Production technique centralisée.</div></div>
-              <div class="module-doc-card"><strong>Passage DOE</strong><div class="meta">Notices, recettage, captures finales, livrable.</div><div class="small-note">Remise documentaire et traçabilité.</div></div>
-            </div>
-            <div class="metric-row">
-              <div class="metric"><div class="k">Complétude VPI</div><div class="v" id="vpiCompletion">0%</div></div>
-              <div class="metric"><div class="k">Photos VPI</div><div class="v" id="vpiPhotosCount">0</div></div>
-              <div class="metric"><div class="k">Matériel pressenti</div><div class="v" id="vpiEquipmentCount">0</div></div>
-            </div>
+  <div class="pwd-box" onclick="copyPwd()" title="Cliquer pour copier">
+    <div class="pwd-label">Résultat</div>
+    <div class="pwd-text empty" id="pwd">Clique sur Générer ↓</div>
+  </div>
 
-            <div class="helper-grid">
-              <div class="helper-card"><strong>Objectif</strong><div class="meta">Qualifier le besoin client et cadrer la visite.</div></div>
-              <div class="helper-card"><strong>Terrain</strong><div class="meta">Prendre des photos utiles et annoter les contraintes.</div></div>
-              <div class="helper-card"><strong>Sortie</strong><div class="meta">Préparer une base propre pour le dossier technique.</div></div>
-            </div>
-            <div class="section-divider"></div>
-            <div class="card">
-              <h4>Informations client</h4>
-              <div class="sub">Toutes les informations utiles à l’avant-vente ou à la visite pré-chantier.</div>
-              <div class="form-grid">
-                <div class="field span-6"><label>Société</label><input id="vpiClientCompany"></div>
-                <div class="field span-6"><label>Interlocuteur</label><input id="vpiClientContact"></div>
-                <div class="field span-6"><label>Téléphone</label><input id="vpiClientPhone"></div>
-                <div class="field span-6"><label>Email</label><input id="vpiClientEmail"></div>
-                <div class="field span-12"><label>Adresse / site</label><input id="vpiClientAddress"></div>
-                <div class="field span-12"><label>Besoin / demande client</label><textarea id="vpiNeed"></textarea></div>
-                <div class="field span-6"><label>Contraintes</label><textarea id="vpiConstraints"></textarea></div>
-                <div class="field span-6"><label>Décision / suite à donner</label><textarea id="vpiDecision"></textarea></div>
-              </div>
-            </div>
+  <div class="strength-row">
+    <div class="strength-track"><div class="strength-fill" id="sfill"></div></div>
+    <span class="strength-text" id="slabel">—</span>
+  </div>
 
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Photos, annotations et tableau blanc</h4></div>
-                <div class="right">
-                  <button class="btn warn" onclick="openNotebook('VPI')">Bloc-notes VPI</button>
-                  <button class="btn" onclick="triggerPhotoImport('VPI')">Ajouter photo</button>
-                  <button class="btn" onclick="createWhiteboard('VPI')">Tableau blanc</button>
-                </div>
-              </div>
-              <div class="sub">Prise de photo, redimensionnement à l’écran, annotation, icônes métier et écriture au stylet.</div>
-              <div class="photo-grid" id="vpiPhotoGrid"></div>
-              <div class="toolbar" style="margin-top:10px">
-                <div class="left"><span class="chip">Éditeur de capture</span></div>
-                <div class="right">
-                  <select id="captureSourceSelect" onchange="selectCaptureSource(this.value)"></select>
-                  <button class="btn" onclick="openCaptureForTarget('VPI')">Éditer capture VPI</button>
-                </div>
-              </div>
-              <div class="editor-layout" onclick="event.stopPropagation()">
-                <div>
-                  <div class="card">
-                    <h4>Outils</h4>
-                    <div class="sub">Stylet, annotations, icônes métier et tableau blanc.</div>
-                    <div class="editor-tool-grid">
-                      <button class="btn" onclick="setCaptureTool('pen')">Stylo</button>
-                      <button class="btn" onclick="setCaptureTool('arrow')">Flèche</button>
-                      <button class="btn" onclick="setCaptureTool('rect')">Rectangle</button>
-                      <button class="btn" onclick="setCaptureTool('circle')">Cercle</button>
-                      <button class="btn" onclick="setCaptureTool('text')">Texte</button>
-                      <button class="btn" onclick="undoCaptureAction()">Annuler</button>
-                    </div>
-                    <div class="field" style="margin-top:10px"><label>Couleur</label><input id="captureColor" type="color" value="#d6285d" onchange="captureEditor.color=this.value"></div>
-                    <div class="field"><label>Épaisseur</label><input id="captureSize" type="range" min="1" max="10" value="3" oninput="captureEditor.size=parseInt(this.value,10)"></div>
-                    <div class="field"><label>Texte / note</label><input id="captureText" oninput="captureEditor.text=this.value"></div>
-                  </div>
-                  <div class="card" style="margin-top:10px">
-                    <h4>Icônes métier</h4>
-                    <div class="sub">Ajout rapide sur photo ou tableau blanc.</div>
-                    <div id="captureIcons" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
-                  </div>
-                </div>
-                <div>
-                  <div class="canvas-wrap"><canvas id="captureCanvas" width="1400" height="900" style="width:100%;max-width:100%;border-radius:12px;background:#f4f8fd;touch-action:none"></canvas></div><div style="margin-top:10px;display:flex;justify-content:flex-end"><button class="btn primary" onclick="openCaptureFullscreen()">Ouvrir en grand</button></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Choix de matériel pressenti</h4></div>
-                <div class="right"><button class="btn" onclick="addCatalogItem()">Nouvelle référence</button></div>
-              </div>
-              <div class="sub">Base de données matériel évolutive avec choix par liste déroulante et ajout de ligne.</div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Référence</th><th>Désignation</th><th>Qté</th><th>Usage</th><th></th></tr></thead>
-                  <tbody id="vpiEquipmentTable"></tbody>
-                </table>
-              </div>
-              <div style="margin-top:10px"><button class="btn" onclick="addVpiEquipmentRow()">Ajouter une ligne</button></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="module" id="module-tech">
-          <div class="module-header">
-            <div class="module-header-top">
-              <div>
-                <h3>2. Dossier technique</h3>
-                <p>Reprise du VPI finalisé, enrichissement avec planning, matériel, photos, plans, bons de livraison et contacts.</p>
-              </div>
-              <div><span class="chip">Module actif production</span></div>
-            </div>
-            <div class="module-kpi-row">
-              <div class="module-kpi"><div class="k">Dossier</div><div class="v" id="techHeaderNumber">—</div></div>
-              <div class="module-kpi"><div class="k">Planning</div><div class="v" id="techHeaderPlanning">0</div></div>
-              <div class="module-kpi"><div class="k">Fournitures</div><div class="v" id="techHeaderSupplies">0</div></div>
-            </div>
-            <div class="module-tabs">
-              <button class="active">Projet</button>
-              <button>Planning</button>
-              <button>Fournitures</button>
-            </div>
-          </div>
-          <div class="module-body">
-            <div class="soft-banner">
-              <div>
-                <div class="title">Actions rapides dossier technique</div>
-                <div class="desc">Reprendre le VPI, préparer les jours d’intervention et consolider les documents.</div>
-              </div>
-              <div class="quick-actions">
-                <button class="btn" onclick="promoteVpiToTech()">Reprendre le VPI</button>
-                <button class="btn" onclick="addPlanningRow()">Ajouter un jour</button>
-                <button class="btn" onclick="addSupplyRow()">Ajouter une fourniture</button>
-              </div>
-            </div>
-            <div class="metric-row">
-              <div class="metric"><div class="k">Complétude DT</div><div class="v" id="techCompletion">0%</div></div>
-              <div class="metric"><div class="k">Jours planifiés</div><div class="v" id="techPlanningCount">0</div></div>
-              <div class="metric"><div class="k">Fournitures</div><div class="v" id="techSuppliesCount">0</div></div>
-            </div>
-
-            <div class="helper-grid">
-              <div class="helper-card"><strong>Objectif</strong><div class="meta">Transformer la visite en dossier exploitable pour l’équipe technique.</div></div>
-              <div class="helper-card"><strong>Production</strong><div class="meta">Planifier, lister le matériel et consolider les documents.</div></div>
-              <div class="helper-card"><strong>Sortie</strong><div class="meta">Préparer une base propre pour le DOE et le terrain.</div></div>
-            </div>
-            <div class="section-divider"></div>
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Reprise du VPI</h4></div>
-                <div class="right"><button class="btn primary" onclick="promoteVpiToTech()">Reprendre le VPI finalisé</button></div>
-              </div>
-              <div class="sub">Copie les informations pertinentes de l’avant-vente / VPI vers le dossier technique.</div>
-              <div class="form-grid">
-                <div class="field span-6"><label>Numéro de dossier</label><input id="techNumber"></div>
-                <div class="field span-6"><label>Référence client</label><input id="techClientRef"></div>
-                <div class="field span-6"><label>Chef de projet / chargé d’affaires</label><input id="techManager"></div>
-                <div class="field span-6"><label>Contact principal</label><input id="techContact"></div>
-                <div class="field span-12"><label>Contexte technique</label><textarea id="techContext"></textarea></div>
-                <div class="field span-6"><label>Périmètre</label><textarea id="techScope"></textarea></div>
-                <div class="field span-6"><label>Pré-requis / réserves</label><textarea id="techPrereq"></textarea></div>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Captures techniques</h4></div>
-                <div class="right">
-                  <button class="btn warn" onclick="openNotebook('Dossier technique')">Bloc-notes technique</button>
-                  <button class="btn" onclick="triggerPhotoImport('Dossier technique')">Ajouter photo</button>
-                  <button class="btn" onclick="createWhiteboard('Dossier technique')">Tableau blanc</button>
-                  <button class="btn primary" onclick="openCaptureForTarget('Dossier technique')">Éditer capture technique</button>
-                </div>
-              </div>
-              <div class="sub">Photos, plans ou tableaux blancs liés au dossier technique.</div>
-              <div class="photo-grid" id="techPhotoGrid"></div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Planning jour par jour</h4></div>
-                <div class="right"><button class="btn warn" onclick="openNotebook('Dossier technique')">Bloc-notes technique</button></div>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Jour</th><th>Technicien</th><th>Tâches</th><th>Site / zone</th><th></th></tr></thead>
-                  <tbody id="planningTable"></tbody>
-                </table>
-              </div>
-              <div style="margin-top:10px"><button class="btn" onclick="addPlanningRow()">Ajouter un jour</button></div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Matériel, fournitures, plans et livraisons</h4></div>
-                <div class="right"><button class="btn" onclick="triggerDocImport('Dossier technique')">Ajouter document</button></div>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Élément</th><th>Qté</th><th>Type</th><th>Remarque</th><th></th></tr></thead>
-                  <tbody id="suppliesTable"></tbody>
-                </table>
-              </div>
-              <div style="margin-top:10px"><button class="btn" onclick="addSupplyRow()">Ajouter une fourniture</button></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="module" id="module-doe">
-          <div class="module-header">
-            <div class="module-header-top">
-              <div>
-                <h3>3. DOE</h3>
-                <p>Reprise du dossier technique finalisé, notices du matériel installé, recettage, photos, plans et livrable de fin.</p>
-              </div>
-              <div><span class="chip">Module actif livrable</span></div>
-            </div>
-            <div class="module-kpi-row">
-              <div class="module-kpi"><div class="k">DOE</div><div class="v" id="doeHeaderRef">—</div></div>
-              <div class="module-kpi"><div class="k">Documents</div><div class="v" id="doeHeaderDocs">0</div></div>
-              <div class="module-kpi"><div class="k">Recettages</div><div class="v" id="doeHeaderTests">0</div></div>
-            </div>
-            <div class="module-tabs">
-              <button class="active">Documents</button>
-              <button>Recettage</button>
-              <button>Livrable</button>
-            </div>
-          </div>
-          <div class="module-body">
-            <div class="soft-banner">
-              <div>
-                <div class="title">Actions rapides DOE</div>
-                <div class="desc">Créer la base DOE, joindre les documents installés et renseigner le recettage.</div>
-              </div>
-              <div class="quick-actions">
-                <button class="btn" onclick="promoteTechToDoe()">Reprendre le dossier technique</button>
-                <button class="btn" onclick="triggerDocImport('DOE')">Ajouter un document</button>
-                <button class="btn" onclick="addTestRow()">Ajouter un recettage</button>
-              </div>
-            </div>
-            <div class="metric-row">
-              <div class="metric"><div class="k">Complétude DOE</div><div class="v" id="doeCompletion">0%</div></div>
-              <div class="metric"><div class="k">Documents</div><div class="v" id="doeDocsCount">0</div></div>
-              <div class="metric"><div class="k">Recettages</div><div class="v" id="doeTestsCount">0</div></div>
-            </div>
-
-            <div class="helper-grid">
-              <div class="helper-card"><strong>Objectif</strong><div class="meta">Assembler le dossier final de remise et de traçabilité.</div></div>
-              <div class="helper-card"><strong>Documents</strong><div class="meta">Ajouter notices, plans, captures finales et pièces utiles.</div></div>
-              <div class="helper-card"><strong>Recette</strong><div class="meta">Renseigner les tests et préparer le livrable client.</div></div>
-            </div>
-            <div class="section-divider"></div>
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Reprise du dossier technique</h4></div>
-                <div class="right"><button class="btn primary" onclick="promoteTechToDoe()">Reprendre le dossier technique</button></div>
-              </div>
-              <div class="sub">Crée la base documentaire DOE à partir du dossier technique finalisé.</div>
-              <div class="form-grid">
-                <div class="field span-6"><label>Référence DOE</label><input id="doeRef"></div>
-                <div class="field span-6"><label>Version / indice</label><input id="doeVersion"></div>
-                <div class="field span-12"><label>Résumé DOE</label><textarea id="doeSummary"></textarea></div>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Captures DOE</h4></div>
-                <div class="right">
-                  <button class="btn warn" onclick="openNotebook('DOE')">Bloc-notes DOE</button>
-                  <button class="btn" onclick="triggerPhotoImport('DOE')">Ajouter photo</button>
-                  <button class="btn" onclick="createWhiteboard('DOE')">Tableau blanc</button>
-                  <button class="btn primary" onclick="openCaptureForTarget('DOE')">Éditer capture DOE</button>
-                </div>
-              </div>
-              <div class="sub">Photos, plans et captures finales à intégrer au DOE.</div>
-              <div class="photo-grid" id="doePhotoGrid"></div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Notices, plans, photos, documents installés</h4></div>
-                <div class="right"><button class="btn" onclick="triggerDocImport('DOE')">Ajouter document DOE</button></div>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Nom</th><th>Catégorie</th><th>Lié à</th><th>Ouvrir</th><th></th></tr></thead>
-                  <tbody id="doeDocsTable"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Recettage</h4></div>
-                <div class="right"><button class="btn warn" onclick="openNotebook('DOE')">Bloc-notes DOE</button></div>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>Test</th><th>Équipement / lien</th><th>Résultat</th><th>Valeur</th><th></th></tr></thead>
-                  <tbody id="testsTable"></tbody>
-                </table>
-              </div>
-              <div style="margin-top:10px"><button class="btn" onclick="addTestRow()">Ajouter un recettage</button></div>
-            </div>
-
-            <div class="card">
-              <div class="toolbar">
-                <div class="left"><h4 style="margin:0">Prévisualisation métier</h4></div>
-                <div class="right">
-                  <button class="btn" onclick="renderExecutiveSummary()">Synthèse DG</button>
-                  <button class="btn primary" onclick="refreshPreview()">Prévisualiser</button>
-                </div>
-              </div>
-              <div class="sub">Vue globale simple et professionnelle avant export PDF.</div>
-              <div class="preview" id="previewPane"></div><div class="preview" id="executivePane" style="margin-top:12px"></div>
-            </div>
-          </div>
-        </section>
-        </div>
-      </div>
+  <div class="section">
+    <div class="section-title">Longueur</div>
+    <div class="slider-row">
+      <input type="range" id="length" min="6" max="64" value="16" step="1" oninput="onLen()">
+      <span class="len-val" id="lenout">16</span>
     </div>
   </div>
 
-  <div id="printRoot"></div>
-
-  <div id="notebookModal" class="capture-modal" onclick="closeNotebookModal(event)">
-    <div class="capture-modal-panel" onclick="event.stopPropagation()">
-      <div class="capture-modal-head">
-        <div>
-          <strong>Bloc-notes terrain</strong>
-          <div style="font-size:12px;color:var(--muted)">Notes rapides, compte rendu court, préparation OCR/manuscrit pour future version.</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" onclick="addNotebookPageModal()">Nouvelle page</button>
-          <button class="btn" onclick="closeNotebookModal()">Fermer</button>
-        </div>
-      </div>
-      <div class="capture-modal-body">
-        <div class="editor-layout">
-          <div>
-            <div class="card">
-              <h4>Cible</h4>
-              <div class="field"><label>Rattacher la note à</label><select id="notebookTargetSelect" onchange="updateNotebookTarget(this.value)"><option>Terrain</option><option>VPI</option><option>Dossier technique</option><option>DOE</option></select></div>
-              <div class="field"><label>Titre</label><input id="notebookModalTitle" oninput="updateNotebookModalTitle(this.value)"></div>
-              <div class="field"><label>Contenu</label><textarea id="notebookModalContent" style="min-height:260px" oninput="updateNotebookModalContent(this.value)"></textarea></div>
-              <div class="sub">Version actuelle : notes texte rapides. La couche manuscrite / OCR sera branchée ensuite.</div>
-            </div>
-          </div>
-          <div>
-            <div class="card">
-              <h4>Pages du bloc-notes</h4>
-              <div id="notebookModalList" class="list"></div>
-            </div>
-          </div>
-        </div>
-      </div>
+  <div class="section">
+    <div class="section-title">Composition</div>
+    <div class="checks-grid">
+      <label class="check-label">
+        <input type="checkbox" id="upper" checked onchange="autoGen()">
+        <div class="check-box"></div>
+        <span>Majuscules</span>
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="lower" checked onchange="autoGen()">
+        <div class="check-box"></div>
+        <span>Minuscules</span>
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="digits" checked onchange="autoGen()">
+        <div class="check-box"></div>
+        <span>Chiffres</span>
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="special" onchange="autoGen()">
+        <div class="check-box"></div>
+        <span>Spéciaux</span>
+      </label>
+      <label class="check-label checks-full">
+        <input type="checkbox" id="noambig" checked onchange="autoGen()">
+        <div class="check-box"></div>
+        <span>Exclure les ambigus (0, O, I, l, 1)</span>
+      </label>
     </div>
-  </div>
-  <div id="demoBubble" class="demo-bubble"></div>
-
-  <!-- Inputs fichier globaux (manquants dans NV03) -->
-  <input type="file" id="globalPhotoInput" accept="image/*" multiple style="display:none" onchange="importGlobalPhotos(event)">
-  <input type="file" id="globalDocInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" multiple style="display:none" onchange="importDocuments(event)">
-  <input type="file" id="jsonImport" accept=".json" style="display:none" onchange="importJSON(event)">
-
-  <div id="captureModal" class="capture-modal" onclick="closeCaptureFullscreen(event)">
-    <div class="capture-modal-panel" onclick="event.stopPropagation()">
-      <div class="capture-modal-head">
-        <div>
-          <strong>Éditeur capture grand format</strong>
-          <div style="font-size:12px;color:var(--muted)">Travail confortable sur photo ou tableau blanc</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" onclick="closeCaptureFullscreen()">Fermer</button>
-        </div>
-      </div>
-      <div class="capture-modal-body">
-        <div class="editor-layout">
-          <div>
-            <div class="card">
-              <h4>Outils</h4>
-              <div class="sub">Même logique que dans le module VPI, en grand format.</div>
-              <div class="editor-tool-grid">
-                <button class="btn" onclick="setCaptureTool('pen')">Stylo</button>
-                <button class="btn" onclick="setCaptureTool('arrow')">Flèche</button>
-                <button class="btn" onclick="setCaptureTool('rect')">Rectangle</button>
-                <button class="btn" onclick="setCaptureTool('circle')">Cercle</button>
-                <button class="btn" onclick="setCaptureTool('text')">Texte</button>
-                <button class="btn" onclick="undoCaptureAction()">Annuler</button>
-              </div>
-              <div class="field" style="margin-top:10px"><label>Couleur</label><input id="captureColorLarge" type="color" value="#d6285d" onchange="syncCaptureColor(this.value)"></div>
-              <div class="field"><label>Épaisseur</label><input id="captureSizeLarge" type="range" min="1" max="10" value="3" oninput="syncCaptureSize(this.value)"></div>
-              <div class="field"><label>Texte / note</label><input id="captureTextLarge" oninput="syncCaptureText(this.value)"></div>
-            </div>
-            <div class="card" style="margin-top:10px">
-              <h4>Icônes métier</h4>
-              <div id="captureIconsLarge" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>
-            </div>
-          </div>
-          <div>
-            <div class="canvas-wrap"><canvas id="captureCanvasLarge" width="1800" height="1100" style="width:100%;max-width:100%;border-radius:12px;background:#f4f8fd;touch-action:none"></canvas></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="warn" id="warn"></div>
   </div>
 
-  <script>
-    const CAPTURE_ICONS = [
-      { id:'camera', label:'Caméra', glyph:'📷' },
-      { id:'reader', label:'Lecteur', glyph:'🔐' },
-      { id:'door', label:'Porte', glyph:'🚪' },
-      { id:'switch', label:'Switch', glyph:'🖧' },
-      { id:'wifi', label:'Wi‑Fi', glyph:'📶' },
-      { id:'barrier', label:'Barrière', glyph:'⛔' },
-      { id:'ups', label:'Onduleur', glyph:'🔋' },
-      { id:'fiber', label:'Fibre', glyph:'🧵' },
-      { id:'alert', label:'Alerte', glyph:'⚠️' }
-    ];
-
-    const CATALOG = [
-      { code:'EDEN-LX2', name:'Centrale Eden Ligard 2', family:'Contrôle d’accès' },
-      { code:'STID-ARCH', name:'Lecteur STid Architect Blue', family:'Contrôle d’accès' },
-      { code:'LBA-AUTO', name:'Barrière automatique LBA', family:'Accès véhicule' },
-      { code:'CISCO-AP', name:'Borne Wi‑Fi Cisco', family:'Wi‑Fi' },
-      { code:'ARUBA-AP', name:'Borne Wi‑Fi Aruba', family:'Wi‑Fi' },
-      { code:'EAT-9PX', name:'Onduleur Eaton 9PX', family:'Énergie' },
-      { code:'DAH-CAM', name:'Caméra Dahua IP', family:'Vidéoprotection' },
-      { code:'GIGA-BAIE', name:'Baie Gigamedia', family:'Infrastructure' },
-      { code:'RM-PANEL', name:'Panneau de brassage R&M', family:'VDI' }
-    ];
-
-    const captureEditor = {
-      canvas:null, ctx:null, currentId:null, tool:'pen', color:'#d6285d', size:3, text:'', icon:'camera', drawing:false, startX:0, startY:0, points:[]
-    };
-
-    const state = {
-      snapshots:[],
-      deviceMode:'pc',
-      notebookOpen:false,
-      notebookTarget:'Terrain',
-      notebookPages:[{ title:'Note 1', content:'', target:'Terrain' }],
-      activeNotebookIndex:0,
-      whiteboards:[],
-      photos:[],
-      documents:[],
-      vpi:{ clientCompany:'', clientContact:'', clientPhone:'', clientEmail:'', clientAddress:'', need:'', constraints:'', decision:'', selectedEquipment:[] },
-      tech:{ number:'', clientRef:'', manager:'', contact:'', context:'', scope:'', prereq:'', planning:[], supplies:[] },
-      doe:{ ref:'', version:'', summary:'', docs:[], tests:[] }
-    };
-
-    function qs(id){ return document.getElementById(id); }
-
-    let _heroIsCompact = false;
-
-    function setHeroCompact(compact){
-      if(_heroIsCompact === compact) return;
-      _heroIsCompact = compact;
-      const hero = document.querySelector('.hero');
-      const switcher = document.getElementById('moduleSwitcher');
-      hero?.classList.toggle('compact', compact);
-      switcher?.classList.toggle('compact', compact);
-      if(switcher){
-        if(compact){
-          const heroH = hero ? hero.offsetHeight : 60;
-          switcher.style.top = (12 + heroH + 8) + 'px';
-        } else {
-          switcher.style.top = '118px';
-        }
-      }
-    }
-
-    function initCompactObserver(){
-      const sentinel = document.getElementById('heroSentinel');
-      if(!sentinel){ return; }
-      const observer = new IntersectionObserver(
-        ([entry]) => setHeroCompact(!entry.isIntersecting),
-        { threshold: 0, rootMargin: '0px' }
-      );
-      observer.observe(sentinel);
-    }
-
-
-    function showDemoBubble(title, text){
-      const bubble = qs('demoBubble');
-      if(!bubble) return;
-      bubble.innerHTML = `<strong style="display:block;margin-bottom:4px">${esc(title)}</strong><div style="font-size:12px;line-height:1.45">${text}</div>`;
-      bubble.classList.add('show');
-      clearTimeout(showDemoBubble._t);
-      showDemoBubble._t = setTimeout(() => bubble.classList.remove('show'), 2600);
-    }
-
-    function applyDeviceMode(){
-      document.body.classList.remove('device-pc','device-tablet');
-      document.body.classList.add(state.deviceMode === 'tablet' ? 'device-tablet' : 'device-pc');
-    }
-
-    function demoDeviceToggle(){
-      state.deviceMode = state.deviceMode === 'pc' ? 'tablet' : 'pc';
-      applyDeviceMode();
-      const width = state.deviceMode === 'tablet' ? 900 : 1500;
-      const height = state.deviceMode === 'tablet' ? 1200 : 900;
-      showDemoBubble(state.deviceMode === 'tablet' ? 'Mode tablette' : 'Mode PC', `Affichage simulé en ${width} × ${height}. Le logiciel adapte l’espace de travail et reste exploitable sur écran tactile.`);
-      saveSession(false);
-    }
-
-    function demoPhotoAnnotation(){
-      focusModule('vpi');
-      const list = state.photos.filter(p => p.target === 'VPI');
-      if(list.length){
-        openCaptureForTarget('VPI', list[0].id);
-        openCaptureFullscreen();
-      } else {
-        createWhiteboard('VPI');
-        openCaptureFullscreen();
-      }
-      showDemoBubble('Photo & annotation', 'La capture s’ouvre en grand pour démontrer l’annotation, le stylet, le texte et les icônes métier.');
-    }
-
-    function demoWhiteboard(){
-      focusModule('vpi');
-      const item = createWhiteboard('VPI');
-      openCaptureForTarget('VPI', item.id);
-      openCaptureFullscreen();
-      showDemoBubble('Tableau blanc', 'Création immédiate d’un support vierge pour croquis, notes manuscrites, repères et schémas de terrain.');
-    }
-
-    function demoCatalog(){
-      focusModule('vpi');
-      if(!state.vpi.selectedEquipment.length) addVpiEquipmentRow();
-      showDemoBubble('Base matériel évolutive', 'Le matériel se choisit dans une base enrichissable, avec ajout de nouvelles références et reprise dans la suite du flux métier.');
-    }
-
-    function demoExport(){
-      focusModule('doe');
-      refreshPreview();
-      showDemoBubble('Exports', 'La maquette prépare les livrables PDF et peut ensuite être étendue vers des exports XLS et DOC dans la version déployable.');
-    }
-
-    function focusModule(module){
-      ['vpi','tech','doe'].forEach(id => {
-        qs(`module-${id}`)?.classList.remove('active');
-        qs(`tile-${id}`)?.classList.remove('active');
-      });
-      qs(`module-${module}`)?.classList.add('active');
-      qs(`tile-${module}`)?.classList.add('active');
-    }
-
-    function syncCaptureColor(value){
-      captureEditor.color = value;
-      if(qs('captureColor')) qs('captureColor').value = value;
-      if(qs('captureColorLarge')) qs('captureColorLarge').value = value;
-    }
-
-    function syncCaptureSize(value){
-      captureEditor.size = parseInt(value,10);
-      if(qs('captureSize')) qs('captureSize').value = value;
-      if(qs('captureSizeLarge')) qs('captureSizeLarge').value = value;
-    }
-
-    function syncCaptureText(value){
-      captureEditor.text = value;
-      if(qs('captureText')) qs('captureText').value = value;
-      if(qs('captureTextLarge')) qs('captureTextLarge').value = value;
-    }
-
-    function openCaptureFullscreen(){
-      qs('captureModal')?.classList.add('open');
-      renderCaptureIcons();
-      redrawCaptureCanvas();
-    }
-
-    function closeCaptureFullscreen(event){
-      if(event && event.target && event.target.id !== 'captureModal') return;
-      qs('captureModal')?.classList.remove('open');
-    }
-    function esc(v){ return String(v ?? '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
-    function today(){ return new Date().toISOString().slice(0,10); }
-    function uid(){ return Math.random().toString(36).slice(2,10); }
-
-    let _renderDebounceTimer = null;
-    function debouncedRenderAll(){
-      clearTimeout(_renderDebounceTimer);
-      _renderDebounceTimer = setTimeout(() => { renderHeroStatus(); renderMetrics(); renderModuleHealth(); }, 350);
-    }
-
-    function bindBasicFields(){
-      const map = {
-        vpiClientCompany:['vpi','clientCompany'], vpiClientContact:['vpi','clientContact'], vpiClientPhone:['vpi','clientPhone'], vpiClientEmail:['vpi','clientEmail'], vpiClientAddress:['vpi','clientAddress'], vpiNeed:['vpi','need'], vpiConstraints:['vpi','constraints'], vpiDecision:['vpi','decision'],
-        techNumber:['tech','number'], techClientRef:['tech','clientRef'], techManager:['tech','manager'], techContact:['tech','contact'], techContext:['tech','context'], techScope:['tech','scope'], techPrereq:['tech','prereq'],
-        doeRef:['doe','ref'], doeVersion:['doe','version'], doeSummary:['doe','summary']
-      };
-      Object.entries(map).forEach(([id,[section,key]]) => {
-        const el = qs(id); if(!el) return;
-        el.addEventListener('input', () => { state[section][key] = el.value; debouncedRenderAll(); saveSession(false); });
-      });
-    }
-
-    function syncFields(){
-      const map = {
-        vpiClientCompany:state.vpi.clientCompany, vpiClientContact:state.vpi.clientContact, vpiClientPhone:state.vpi.clientPhone, vpiClientEmail:state.vpi.clientEmail, vpiClientAddress:state.vpi.clientAddress, vpiNeed:state.vpi.need, vpiConstraints:state.vpi.constraints, vpiDecision:state.vpi.decision,
-        techNumber:state.tech.number, techClientRef:state.tech.clientRef, techManager:state.tech.manager, techContact:state.tech.contact, techContext:state.tech.context, techScope:state.tech.scope, techPrereq:state.tech.prereq,
-        doeRef:state.doe.ref, doeVersion:state.doe.version, doeSummary:state.doe.summary
-      };
-      Object.entries(map).forEach(([id,val]) => { const el = qs(id); if(el) el.value = val || ''; });
-    }
-
-    function ensureNotebookBase(){
-      if(!Array.isArray(state.notebookPages) || !state.notebookPages.length){
-        state.notebookPages = [{ title:'Note 1', content:'', target:'Terrain' }];
-        state.activeNotebookIndex = 0;
-      }
-    }
-
-    function openNotebook(target='Terrain'){
-      ensureNotebookBase();
-      state.notebookTarget = target;
-      if(typeof state.activeNotebookIndex !== 'number') state.activeNotebookIndex = 0;
-      const page = state.notebookPages[state.activeNotebookIndex] || state.notebookPages[0];
-      if(page && !page.target) page.target = target;
-      qs('notebookModal')?.classList.add('open');
-      renderNotebookModal();
-    }
-
-    function closeNotebookModal(event){
-      if(event && event.target && event.target.id !== 'notebookModal') return;
-      qs('notebookModal')?.classList.remove('open');
-    }
-
-    function renderNotebookModal(){
-      ensureNotebookBase();
-      const page = state.notebookPages[state.activeNotebookIndex] || state.notebookPages[0];
-      if(qs('notebookTargetSelect')) qs('notebookTargetSelect').value = page.target || 'Terrain';
-      if(qs('notebookModalTitle')) qs('notebookModalTitle').value = page.title || '';
-      if(qs('notebookModalContent')) qs('notebookModalContent').value = page.content || '';
-      const list = qs('notebookModalList');
-      if(list){
-        list.innerHTML = state.notebookPages.map((p,i) => `<div class="item"><strong>${esc(p.title || 'Sans titre')}</strong><div class="meta">${esc(p.target || 'Terrain')}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="selectNotebookPage(${i})">Ouvrir</button><button class="btn danger" onclick="deleteNotebookPageModal(${i})">Suppr.</button></div></div>`).join('');
-      }
-    }
-
-    function selectNotebookPage(i){ state.activeNotebookIndex = i; renderNotebookModal(); }
-    function addNotebookPageModal(){ ensureNotebookBase(); state.notebookPages.push({ title:`Note ${state.notebookPages.length + 1}`, content:'', target:state.notebookTarget || 'Terrain' }); state.activeNotebookIndex = state.notebookPages.length - 1; renderNotebookModal(); saveSession(false); }
-    function deleteNotebookPageModal(i){ if(state.notebookPages.length === 1){ state.notebookPages[0] = { title:'Note 1', content:'', target:'Terrain' }; state.activeNotebookIndex = 0; } else { state.notebookPages.splice(i,1); state.activeNotebookIndex = 0; } renderNotebookModal(); saveSession(false); }
-    function updateNotebookTarget(value){ ensureNotebookBase(); state.notebookPages[state.activeNotebookIndex].target = value; state.notebookTarget = value; saveSession(false); }
-    function updateNotebookModalTitle(value){ ensureNotebookBase(); state.notebookPages[state.activeNotebookIndex].title = value; saveSession(false); renderNotebookModal(); }
-    function updateNotebookModalContent(value){ ensureNotebookBase(); state.notebookPages[state.activeNotebookIndex].content = value; saveSession(false); }
-
-    function getNotebookPagesByTarget(target){ ensureNotebookBase(); return state.notebookPages.filter(p => (p.target || 'Terrain') === target && (p.content || '').trim()); }
-
-    function importGlobalPhotos(event){
-      Array.from(event.target.files || []).forEach(file => {
-        const r = new FileReader();
-        r.onload = e => {
-          const item = { id:uid(), name:file.name, src:e.target.result, target:state.notebookTarget || 'Terrain', caption:'', width:'auto', annotations:[] };
-          state.photos.push(item);
-          captureEditor.currentId = item.id;
-          renderAll(); saveSession(false);
-        };
-        r.readAsDataURL(file);
-      });
-      event.target.value='';
-    }
-
-    function triggerPhotoImport(target){ state.notebookTarget = target || 'Terrain'; qs('globalPhotoInput').click(); }
-    function triggerDocImport(target){ state.notebookTarget = target || 'Terrain'; qs('globalDocInput').click(); }
-
-    function importDocuments(event){
-      Array.from(event.target.files || []).forEach(file => {
-        const r = new FileReader();
-        r.onload = e => {
-          state.documents.push({ id:uid(), name:file.name, category:guessDocCategory(file.name), target:state.notebookTarget || 'Terrain', linkedTo:'', dataUrl:e.target.result, mimeType:file.type });
-          renderAll(); saveSession(false);
-        };
-        r.readAsDataURL(file);
-      });
-      event.target.value='';
-    }
-
-    function guessDocCategory(name){
-      const n = (name || '').toLowerCase();
-      if(n.includes('notice')) return 'Notice';
-      if(n.includes('devis')) return 'Devis';
-      if(n.includes('commande') || n.includes('bc')) return 'Bon de commande';
-      if(n.includes('livraison')) return 'Bon de livraison';
-      if(n.includes('plan')) return 'Plan';
-      if(n.includes('test') || n.includes('recette')) return 'Recettage';
-      return 'Document';
-    }
-
-    function createWhiteboard(target){
-      const item = { id:uid(), name:`Tableau blanc - ${target}`, src:'', target, caption:'Tableau blanc', whiteboard:true, annotations:[] };
-      state.photos.push(item);
-      captureEditor.currentId = item.id;
-      renderAll();
-      saveSession(false);
-      return item;
-    }
-
-    function addCatalogItem(){
-      const code = prompt('Référence matériel :'); if(!code) return;
-      const name = prompt('Désignation :'); if(!name) return;
-      const family = prompt('Famille :', 'Divers') || 'Divers';
-      CATALOG.push({ code, name, family });
-      renderVpiEquipment();
-    }
-
-    function addVpiEquipmentRow(){ state.vpi.selectedEquipment.push({ code:CATALOG[0]?.code || '', qty:1, usage:'' }); renderVpiEquipment(); saveSession(false); }
-    function renderVpiEquipment(){
-      const body = qs('vpiEquipmentTable');
-      body.innerHTML = state.vpi.selectedEquipment.map((row,i) => {
-        const options = CATALOG.map(c => `<option value="${esc(c.code)}" ${row.code===c.code?'selected':''}>${esc(c.code)} — ${esc(c.name)}</option>`).join('');
-        const item = CATALOG.find(c => c.code === row.code);
-        return `<tr><td><select onchange="state.vpi.selectedEquipment[${i}].code=this.value; renderAll(); saveSession(false)">${options}</select></td><td>${esc(item?.name || '')}</td><td><input type="number" min="1" value="${esc(row.qty)}" oninput="state.vpi.selectedEquipment[${i}].qty=this.value; saveSession(false)"></td><td><input value="${esc(row.usage)}" oninput="state.vpi.selectedEquipment[${i}].usage=this.value; saveSession(false)"></td><td><button class="btn danger" onclick="state.vpi.selectedEquipment.splice(${i},1); renderAll(); saveSession(false)">Suppr.</button></td></tr>`;
-      }).join('');
-    }
-
-    function promoteVpiToTech(){
-      if(!state.tech.contact) state.tech.contact = state.vpi.clientContact;
-      if(!state.tech.context) state.tech.context = state.vpi.need;
-      if(!state.tech.prereq) state.tech.prereq = state.vpi.constraints;
-      if(!state.tech.scope) state.tech.scope = state.vpi.decision;
-      if(!state.tech.clientRef) state.tech.clientRef = state.vpi.clientCompany;
-      syncFields(); renderAll(); saveSession(false);
-      alert('Le VPI a été repris dans le dossier technique.');
-    }
-
-    function addPlanningRow(){ state.tech.planning.push({ day:today(), technician:'', tasks:'', zone:'' }); renderPlanning(); saveSession(false); }
-    function renderPlanning(){
-      qs('planningTable').innerHTML = state.tech.planning.map((r,i) => `<tr><td><input type="date" value="${esc(r.day)}" oninput="state.tech.planning[${i}].day=this.value; saveSession(false)"></td><td><input value="${esc(r.technician)}" oninput="state.tech.planning[${i}].technician=this.value; saveSession(false)"></td><td><input value="${esc(r.tasks)}" oninput="state.tech.planning[${i}].tasks=this.value; saveSession(false)"></td><td><input value="${esc(r.zone)}" oninput="state.tech.planning[${i}].zone=this.value; saveSession(false)"></td><td><button class="btn danger" onclick="state.tech.planning.splice(${i},1); renderAll(); saveSession(false)">Suppr.</button></td></tr>`).join('');
-    }
-
-    function addSupplyRow(){ state.tech.supplies.push({ name:'', qty:1, type:'Matériel', note:'' }); renderSupplies(); saveSession(false); }
-    function renderSupplies(){
-      qs('suppliesTable').innerHTML = state.tech.supplies.map((r,i) => `<tr><td><input value="${esc(r.name)}" oninput="state.tech.supplies[${i}].name=this.value; saveSession(false)"></td><td><input type="number" min="1" value="${esc(r.qty)}" oninput="state.tech.supplies[${i}].qty=this.value; saveSession(false)"></td><td><input value="${esc(r.type)}" oninput="state.tech.supplies[${i}].type=this.value; saveSession(false)"></td><td><input value="${esc(r.note)}" oninput="state.tech.supplies[${i}].note=this.value; saveSession(false)"></td><td><button class="btn danger" onclick="state.tech.supplies.splice(${i},1); renderAll(); saveSession(false)">Suppr.</button></td></tr>`).join('');
-    }
-
-    function promoteTechToDoe(){
-      if(!state.doe.ref) state.doe.ref = state.tech.number || 'DOE-001';
-      if(!state.doe.summary) state.doe.summary = state.tech.context;
-      state.doe.docs = state.documents.filter(d => d.target === 'Dossier technique' || d.target === 'DOE');
-      renderAll(); saveSession(false);
-      alert('Le dossier technique a été repris dans le DOE.');
-    }
-
-    function addTestRow(){ state.doe.tests.push({ test:'', link:'', result:'OK', value:'' }); renderTests(); saveSession(false); }
-    function renderTests(){
-      qs('testsTable').innerHTML = state.doe.tests.map((r,i) => `<tr><td><input value="${esc(r.test)}" oninput="state.doe.tests[${i}].test=this.value; saveSession(false)"></td><td><input value="${esc(r.link)}" oninput="state.doe.tests[${i}].link=this.value; saveSession(false)"></td><td><select onchange="state.doe.tests[${i}].result=this.value; saveSession(false)"><option value="OK" ${r.result==='OK'?'selected':''}>OK</option><option value="KO" ${r.result==='KO'?'selected':''}>KO</option><option value="À reprendre" ${r.result==='À reprendre'?'selected':''}>À reprendre</option></select></td><td><input value="${esc(r.value)}" oninput="state.doe.tests[${i}].value=this.value; saveSession(false)"></td><td><button class="btn danger" onclick="state.doe.tests.splice(${i},1); renderAll(); saveSession(false)">Suppr.</button></td></tr>`).join('');
-    }
-
-    function renderPhotosForTarget(target, containerId){
-      const list = state.photos.filter(p => p.target === target);
-      const wrap = qs(containerId);
-      if(!wrap) return;
-      wrap.innerHTML = list.length ? list.map(p => `<div class="photo-card"><strong>${esc(p.name)}</strong><div class="sub">${esc(p.caption || '')}</div>${p.src ? `<img src="${p.src}">` : `<div style="height:120px;display:flex;align-items:center;justify-content:center;background:#f0f5fb;border-radius:10px">Tableau blanc</div>`}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="openCaptureForTarget('${target}','${p.id}')">Éditer</button><button class="btn" onclick="openCaptureForTarget('${target}','${p.id}'); openCaptureFullscreen();">Ouvrir en grand</button><button class="btn danger" onclick="removeCapture('${p.id}')">Suppr.</button></div></div>`).join('') : '<div class="item"><strong>Aucune capture</strong><div class="meta">Ajoute une photo, une image ou un tableau blanc.</div></div>';
-    }
-
-    function removeCapture(id){
-      const index = state.photos.findIndex(p => p.id === id);
-      if(index >= 0){
-        state.photos.splice(index,1);
-        if(captureEditor.currentId === id) captureEditor.currentId = null;
-        renderAll();
-        saveSession(false);
-      }
-    }
-
-    function renderCaptureSelector(){
-      const select = qs('captureSourceSelect');
-      if(!select) return;
-      const list = state.photos.filter(p => p.target === 'VPI');
-      select.innerHTML = `<option value="">Choisir une capture VPI</option>` + list.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
-      if(captureEditor.currentId && list.some(p => p.id === captureEditor.currentId)) select.value = captureEditor.currentId;
-      renderCaptureIcons();
-    }
-
-    function renderCaptureIcons(){
-      ['captureIcons','captureIconsLarge'].forEach(containerId => {
-        const wrap = qs(containerId);
-        if(!wrap) return;
-        wrap.innerHTML = CAPTURE_ICONS.map(icon => `<button class="btn" style="padding:10px;${captureEditor.icon===icon.id ? 'outline:2px solid #1f78c8' : ''}" onclick="selectCaptureIcon('${icon.id}')"><div style="font-size:20px">${icon.glyph}</div><div style="font-size:11px">${esc(icon.label)}</div></button>`).join('');
-      });
-    }
-
-    function selectCaptureIcon(id){ captureEditor.icon = id; captureEditor.tool = 'icon'; renderCaptureIcons(); }
-    function setCaptureTool(tool){ captureEditor.tool = tool; }
-    function getCaptureById(id){ return state.photos.find(p => p.id === id) || null; }
-    function selectCaptureSource(id){ captureEditor.currentId = id || null; redrawCaptureCanvas(); }
-    function openCaptureForTarget(target, id = null){
-      const list = state.photos.filter(p => p.target === target);
-      state.notebookTarget = target;
-      if(id) captureEditor.currentId = id;
-      else if(list[0]) captureEditor.currentId = list[0].id;
-      if(target === 'VPI') focusModule('vpi');
-      if(target === 'Dossier technique') focusModule('tech');
-      if(target === 'DOE') focusModule('doe');
-      renderAll();
-    }
-
-    function activeCanvas(){
-      const modalOpen = qs('captureModal')?.classList.contains('open');
-      return modalOpen ? qs('captureCanvasLarge') : qs('captureCanvas');
-    }
-
-    function initCaptureEditor(){
-      captureEditor.canvas = qs('captureCanvas');
-      captureEditor.ctx = captureEditor.canvas.getContext('2d');
-      const small = qs('captureCanvas');
-      const large = qs('captureCanvasLarge');
-      if(small){
-        small.addEventListener('pointerdown', captureStart);
-        small.addEventListener('pointermove', captureMove);
-      }
-      if(large){
-        large.addEventListener('pointerdown', captureStart);
-        large.addEventListener('pointermove', captureMove);
-      }
-      window.addEventListener('pointerup', captureEnd);
-      redrawCaptureCanvas();
-    }
-
-    function capturePos(e){
-      const canvas = activeCanvas();
-      if(!canvas) return { x:0, y:0 };
-      const rect = canvas.getBoundingClientRect();
-      return { x:(e.clientX - rect.left) * (canvas.width / rect.width), y:(e.clientY - rect.top) * (canvas.height / rect.height) };
-    }
-
-    function captureStart(e){
-      if(!captureEditor.currentId) return;
-      const pos = capturePos(e);
-      captureEditor.drawing = true;
-      captureEditor.startX = pos.x;
-      captureEditor.startY = pos.y;
-      captureEditor.points = [{ x:pos.x, y:pos.y }];
-      if(captureEditor.tool === 'text'){
-        const txt = captureEditor.text || prompt('Texte à placer :','');
-        if(txt){ getCaptureById(captureEditor.currentId).annotations.push({ type:'text', x:pos.x, y:pos.y, text:txt, color:captureEditor.color, size:captureEditor.size }); renderAll(); saveSession(false); }
-        captureEditor.drawing = false;
-      }
-      if(captureEditor.tool === 'icon'){
-        getCaptureById(captureEditor.currentId).annotations.push({ type:'icon', x:pos.x, y:pos.y, icon:captureEditor.icon, color:captureEditor.color, size:Math.max(18, captureEditor.size * 8) });
-        renderAll(); saveSession(false); captureEditor.drawing = false;
-      }
-    }
-
-    function captureMove(e){
-      if(!captureEditor.drawing || !captureEditor.currentId) return;
-      if(captureEditor.tool === 'pen'){
-        const pos = capturePos(e);
-        captureEditor.points.push({ x:pos.x, y:pos.y });
-        redrawCaptureCanvas(true);
-      }
-    }
-
-    function captureEnd(e){
-      if(!captureEditor.drawing || !captureEditor.currentId) return;
-      const pos = capturePos(e);
-      const item = getCaptureById(captureEditor.currentId);
-      if(!item) return;
-      if(captureEditor.tool === 'pen') item.annotations.push({ type:'pen', points:[...captureEditor.points], color:captureEditor.color, size:captureEditor.size });
-      if(captureEditor.tool === 'arrow') item.annotations.push({ type:'arrow', x1:captureEditor.startX, y1:captureEditor.startY, x2:pos.x, y2:pos.y, color:captureEditor.color, size:captureEditor.size });
-      if(captureEditor.tool === 'rect') item.annotations.push({ type:'rect', x1:captureEditor.startX, y1:captureEditor.startY, x2:pos.x, y2:pos.y, color:captureEditor.color, size:captureEditor.size });
-      if(captureEditor.tool === 'circle') item.annotations.push({ type:'circle', x1:captureEditor.startX, y1:captureEditor.startY, x2:pos.x, y2:pos.y, color:captureEditor.color, size:captureEditor.size });
-      captureEditor.drawing = false;
-      renderAll(); saveSession(false);
-    }
-
-    function undoCaptureAction(){
-      const item = getCaptureById(captureEditor.currentId);
-      if(!item || !item.annotations?.length) return;
-      item.annotations.pop();
-      renderAll(); saveSession(false);
-    }
-
-    function drawCaptureAnnotation(ctx, a){
-      ctx.save();
-      ctx.strokeStyle = a.color || '#d6285d';
-      ctx.fillStyle = a.color || '#d6285d';
-      ctx.lineWidth = a.size || 3;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      if(a.type === 'pen'){ ctx.beginPath(); a.points.forEach((p,i) => i===0 ? ctx.moveTo(p.x,p.y) : ctx.lineTo(p.x,p.y)); ctx.stroke(); }
-      if(a.type === 'arrow'){ ctx.beginPath(); ctx.moveTo(a.x1,a.y1); ctx.lineTo(a.x2,a.y2); ctx.stroke(); }
-      if(a.type === 'rect'){ ctx.strokeRect(a.x1,a.y1,a.x2-a.x1,a.y2-a.y1); }
-      if(a.type === 'circle'){ const cx=(a.x1+a.x2)/2, cy=(a.y1+a.y2)/2, rx=Math.abs(a.x2-a.x1)/2, ry=Math.abs(a.y2-a.y1)/2; ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.stroke(); }
-      if(a.type === 'text'){ ctx.font = `${Math.max(16,(a.size||3)*8)}px Inter, Arial`; ctx.fillText(a.text || '', a.x, a.y); }
-      if(a.type === 'icon'){ ctx.font = `${a.size || 24}px Inter, Arial`; const icon = CAPTURE_ICONS.find(i => i.id === a.icon); ctx.fillText(icon ? icon.glyph : '•', a.x, a.y); }
-      ctx.restore();
-    }
-
-    function redrawCaptureCanvas(withTemp = false){
-      const item = getCaptureById(captureEditor.currentId);
-      const canvases = [qs('captureCanvas'), qs('captureCanvasLarge')].filter(Boolean);
-      canvases.forEach(canvas => {
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        ctx.fillStyle = '#f4f8fd';
-        ctx.fillRect(0,0,canvas.width,canvas.height);
-        if(!item) return;
-        const drawAll = () => {
-          (item.annotations || []).forEach(a => drawCaptureAnnotation(ctx, a));
-          if(withTemp && captureEditor.tool === 'pen' && captureEditor.points.length){
-            drawCaptureAnnotation(ctx, { type:'pen', points:captureEditor.points, color:captureEditor.color, size:captureEditor.size });
-          }
-        };
-        if(item.src){
-          const img = new Image();
-          img.onload = () => {
-            const ratio = Math.min(canvas.width / img.width, canvas.height / img.height);
-            const w = img.width * ratio, h = img.height * ratio;
-            const x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
-            ctx.drawImage(img, x, y, w, h);
-            drawAll();
-          };
-          img.src = item.src;
-        } else {
-          drawAll();
-        }
-      });
-    }
-
-    function updateRings(vpi, tech, doe){
-      const CIRC = 87.96;
-      function setRing(arcId, pctId, metaId, pct, metaTxt){
-        const arc = document.getElementById(arcId);
-        const pctEl = document.getElementById(pctId);
-        const metaEl = document.getElementById(metaId);
-        if(arc) arc.style.strokeDashoffset = (CIRC * (1 - pct / 100)).toFixed(2);
-        if(pctEl) pctEl.textContent = pct + '%';
-        if(metaEl) metaEl.textContent = metaTxt;
-      }
-      setRing('ringArcVpi','ringPctVpi','tileVpiMetaCompact', vpi,
-        `${state.photos.filter(p=>p.target==='VPI').length} capture · ${state.vpi.selectedEquipment.length} matériel`);
-      setRing('ringArcTech','ringPctTech','tileTechMetaCompact', tech,
-        `${state.tech.planning.length} jour · ${state.tech.supplies.length} fourniture`);
-      setRing('ringArcDoe','ringPctDoe','tileDoeMetaCompact', doe,
-        `${state.documents.filter(d=>d.target==='DOE'||d.target==='Dossier technique').length} doc · ${state.doe.tests.length} recette`);
-    }
-
-    function renderHeroStatus(){
-      const vpi = computeCompletion('vpi');
-      const tech = computeCompletion('tech');
-      const doe = computeCompletion('doe');
-      const global = Math.round((vpi + tech + doe) / 3);
-      if(qs('heroVpiStatus')) qs('heroVpiStatus').textContent = `${vpi}%`;
-      if(qs('heroVpiMeta')) qs('heroVpiMeta').textContent = `${state.photos.filter(p=>p.target==='VPI').length} capture · ${state.vpi.selectedEquipment.length} matériel`;
-      if(qs('heroTechStatus')) qs('heroTechStatus').textContent = `${tech}%`;
-      if(qs('heroTechMeta')) qs('heroTechMeta').textContent = `${state.tech.planning.length} jour · ${state.tech.supplies.length} fourniture`;
-      if(qs('heroDoeStatus')) qs('heroDoeStatus').textContent = `${doe}%`;
-      if(qs('heroDoeMeta')) qs('heroDoeMeta').textContent = `${state.documents.filter(d=>d.target==='DOE' || d.target==='Dossier technique').length} document · ${state.doe.tests.length} recette`;
-      if(qs('heroGlobalStatus')) qs('heroGlobalStatus').textContent = `${global}%`;
-      if(qs('heroGlobalMeta')) qs('heroGlobalMeta').textContent = global >= 75 ? 'Maquette très crédible pour présentation' : global >= 50 ? 'Base solide à enrichir' : 'Structuration en cours';
-
-      if(qs('tileVpiPct')) qs('tileVpiPct').textContent = `${vpi}%`;
-      if(qs('tileVpiMeta')) qs('tileVpiMeta').textContent = `${state.photos.filter(p=>p.target==='VPI').length} capture`;
-      if(qs('tileTechPct')) qs('tileTechPct').textContent = `${tech}%`;
-      if(qs('tileTechMeta')) qs('tileTechMeta').textContent = `${state.tech.planning.length} jour`;
-      if(qs('tileDoePct')) qs('tileDoePct').textContent = `${doe}%`;
-      if(qs('tileDoeMeta')) qs('tileDoeMeta').textContent = `${state.documents.filter(d=>d.target==='DOE' || d.target==='Dossier technique').length} document`;
-      if(qs('tileVpiBar')) qs('tileVpiBar').style.width = `${vpi}%`;
-      if(qs('tileTechBar')) qs('tileTechBar').style.width = `${tech}%`;
-      if(qs('tileDoeBar')) qs('tileDoeBar').style.width = `${doe}%`;
-
-      updateRings(vpi, tech, doe);
-
-      if(qs('vpiHeaderClient')) qs('vpiHeaderClient').textContent = state.vpi.clientCompany || '—';
-      if(qs('vpiHeaderCaptures')) qs('vpiHeaderCaptures').textContent = String(state.photos.filter(p=>p.target==='VPI').length);
-      if(qs('vpiHeaderEquip')) qs('vpiHeaderEquip').textContent = String(state.vpi.selectedEquipment.length);
-
-      if(qs('techHeaderNumber')) qs('techHeaderNumber').textContent = state.tech.number || '—';
-      if(qs('techHeaderPlanning')) qs('techHeaderPlanning').textContent = String(state.tech.planning.length);
-      if(qs('techHeaderSupplies')) qs('techHeaderSupplies').textContent = String(state.tech.supplies.length);
-
-      if(qs('doeHeaderRef')) qs('doeHeaderRef').textContent = state.doe.ref || '—';
-      if(qs('doeHeaderDocs')) qs('doeHeaderDocs').textContent = String(state.documents.filter(d=>d.target==='DOE' || d.target==='Dossier technique').length);
-      if(qs('doeHeaderTests')) qs('doeHeaderTests').textContent = String(state.doe.tests.length);
-    }
-
-    function renderExecutiveSummary(){
-      const vpi = computeCompletion('vpi');
-      const tech = computeCompletion('tech');
-      const doe = computeCompletion('doe');
-      const global = Math.round((vpi + tech + doe) / 3);
-      const risks = [];
-      if(!state.vpi.need) risks.push('Besoin client non formulé');
-      if(!state.tech.number) risks.push('Référence dossier technique absente');
-      if(!state.tech.planning.length) risks.push('Planning technicien non renseigné');
-      if(!state.doe.tests.length) risks.push('Recettage DOE non renseigné');
-      const pane = qs('executivePane');
-      if(!pane) return;
-      pane.innerHTML = `
-        <div style="display:grid;gap:12px">
-          <div class="item"><strong>Synthèse direction générale</strong><div class="meta">Vue courte, lisible et orientée décision.</div></div>
-          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
-            <div class="item"><strong>VPI</strong><div class="meta">${vpi}% complété</div></div>
-            <div class="item"><strong>Dossier technique</strong><div class="meta">${tech}% complété</div></div>
-            <div class="item"><strong>DOE</strong><div class="meta">${doe}% complété</div></div>
-            <div class="item"><strong>Global</strong><div class="meta">${global}% de maturité</div></div>
-          </div>
-          <div class="item"><strong>Points forts</strong><div class="meta">Architecture claire en 3 modules, captures annotées, planning, matériel, documents et DOE dans une seule interface.</div></div>
-          <div class="item"><strong>Points à surveiller</strong><div class="meta">${risks.length ? risks.map(r => `• ${r}`).join('<br>') : 'Aucun point bloquant majeur dans la maquette actuelle.'}</div></div>
-        </div>`;
-    }
-
-    function renderDoeDocs(){
-      const docs = state.documents.filter(d => d.target === 'DOE' || d.target === 'Dossier technique');
-      qs('doeDocsTable').innerHTML = docs.map((d,i) => `<tr><td>${esc(d.name)}</td><td>${esc(d.category)}</td><td><input value="${esc(d.linkedTo || '')}" oninput="state.documents.find(x=>x.id==='${d.id}').linkedTo=this.value; saveSession(false)"></td><td>${d.dataUrl ? `<a href="${d.dataUrl}" download="${esc(d.name)}" class="btn">Ouvrir</a>` : ''}</td><td><button class="btn danger" onclick="removeDocument('${d.id}')">Suppr.</button></td></tr>`).join('');
-    }
-
-    function removeDocument(id){
-      const idx = state.documents.findIndex(d => d.id === id);
-      if(idx >= 0){ state.documents.splice(idx,1); renderAll(); saveSession(false); }
-    }
-
-    function renderPreviewCaptureBlock(target, title){
-      const photos = state.photos.filter(p => p.target === target);
-      const notes = getNotebookPagesByTarget(target);
-      if(!photos.length && !notes.length) return '';
-      return `
-        <div class="item">
-          <strong>${esc(title)}</strong>
-          <div class="meta">${photos.length} capture(s) · ${notes.length} note(s)</div>
-          ${notes.length ? `<div style="display:grid;gap:8px;margin-top:10px">${notes.map(n => `<div style="border:1px solid #dbe5ee;border-radius:12px;padding:10px;background:#f9fbfe"><div style="font-weight:800;font-size:12px">${esc(n.title || 'Note')}</div><div style="font-size:12px;color:#5f7288;white-space:pre-wrap;margin-top:4px">${esc(n.content || '')}</div></div>`).join('')}</div>` : ''}
-          ${photos.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px">${photos.map(p => `<div style="border:1px solid #dbe5ee;border-radius:12px;padding:10px;background:#fff"><div style="font-weight:700;font-size:12px;margin-bottom:6px">${esc(p.name)}</div>${p.src ? `<img src="${p.src}" style="width:100%;max-height:160px;object-fit:cover;border-radius:8px">` : `<div style="height:120px;display:flex;align-items:center;justify-content:center;background:#f0f5fb;border-radius:8px">Tableau blanc</div>`}<div style="font-size:12px;color:#5f7288;margin-top:6px">${esc(p.caption || '')}</div></div>`).join('')}</div>` : ''}
-        </div>`;
-    }
-
-    function refreshPreview(){
-      const vpiPhotos = state.photos.filter(p => p.target === 'VPI').length;
-      const techDocs = state.documents.filter(d => d.target === 'Dossier technique').length;
-      const doeDocs = state.documents.filter(d => d.target === 'DOE').length;
-      const vpiCaptureBlock = renderPreviewCaptureBlock('VPI','Captures VPI');
-      const techCaptureBlock = renderPreviewCaptureBlock('Dossier technique','Captures dossier technique');
-      const doeCaptureBlock = renderPreviewCaptureBlock('DOE','Captures DOE');
-      qs('previewPane').innerHTML = `
-        <div class="pdf-sheet">
-          <div class="pdf-head">
-            <div>
-              <div style="font-size:12px;color:#60748a;text-transform:uppercase;letter-spacing:.08em">OCI Connect</div>
-              <h2 style="margin:6px 0 0">${esc(state.tech.number || state.doe.ref || 'Dossier métier')}</h2>
-              <div style="font-size:13px;color:#5f7288;margin-top:6px">${esc(state.vpi.clientCompany || 'Client non renseigné')} · ${esc(state.vpi.clientContact || '')}</div>
-            </div>
-            <div style="text-align:right;font-size:12px;color:#5f7288">
-              <div>VPI ${computeCompletion('vpi')}%</div>
-              <div>Dossier technique ${computeCompletion('tech')}%</div>
-              <div>DOE ${computeCompletion('doe')}%</div>
-            </div>
-          </div>
-          <div class="pdf-grid">
-            <div class="pdf-box"><h5>Avant-vente / VPI</h5><div><strong>Besoin :</strong> ${esc(state.vpi.need || '')}</div><div><strong>Contraintes :</strong> ${esc(state.vpi.constraints || '')}</div><div><strong>Captures :</strong> ${vpiPhotos}</div></div>
-            <div class="pdf-box"><h5>Dossier technique</h5><div><strong>Référence :</strong> ${esc(state.tech.number || '')}</div><div><strong>Contexte :</strong> ${esc(state.tech.context || '')}</div><div><strong>Planning :</strong> ${state.tech.planning.length} jour(s)</div></div>
-            <div class="pdf-box"><h5>DOE</h5><div><strong>Référence :</strong> ${esc(state.doe.ref || '')}</div><div><strong>Résumé :</strong> ${esc(state.doe.summary || '')}</div><div><strong>Recettages :</strong> ${state.doe.tests.length}</div></div>
-            <div class="pdf-box"><h5>Documents liés</h5><div><strong>Technique :</strong> ${techDocs}</div><div><strong>DOE :</strong> ${doeDocs}</div><div><strong>Total :</strong> ${state.documents.length}</div></div>
-          </div>
-          <div class="item"><strong>Résumé opérationnel</strong><div class="meta">Le flux métier relie l’avant-vente, la production technique et le DOE dans une seule interface compatible PC et tablette.</div></div>
-          ${vpiCaptureBlock}
-          ${techCaptureBlock}
-          ${doeCaptureBlock}
-        </div>`;
-    }
-
-    function computeCompletion(section){
-      if(section === 'vpi'){ const total = 6; let ok = 0; if(state.vpi.clientCompany) ok++; if(state.vpi.clientContact) ok++; if(state.vpi.need) ok++; if(state.vpi.constraints) ok++; if(state.vpi.selectedEquipment.length) ok++; if(state.photos.filter(p=>p.target==='VPI').length) ok++; return Math.round(ok/total*100); }
-      if(section === 'tech'){ const total = 5; let ok = 0; if(state.tech.number) ok++; if(state.tech.context) ok++; if(state.tech.scope) ok++; if(state.tech.planning.length) ok++; if(state.tech.supplies.length) ok++; return Math.round(ok/total*100); }
-      if(section === 'doe'){ const total = 4; let ok = 0; if(state.doe.ref) ok++; if(state.doe.summary) ok++; if(state.documents.filter(d=>d.target==='DOE' || d.target==='Dossier technique').length) ok++; if(state.doe.tests.length) ok++; return Math.round(ok/total*100); }
-      return 0;
-    }
-
-    function renderMetrics(){
-      qs('vpiCompletion').textContent = `${computeCompletion('vpi')}%`;
-      qs('vpiPhotosCount').textContent = state.photos.filter(p=>p.target==='VPI').length;
-      qs('vpiEquipmentCount').textContent = state.vpi.selectedEquipment.length;
-      qs('techCompletion').textContent = `${computeCompletion('tech')}%`;
-      qs('techPlanningCount').textContent = state.tech.planning.length;
-      qs('techSuppliesCount').textContent = state.tech.supplies.length;
-      qs('doeCompletion').textContent = `${computeCompletion('doe')}%`;
-      qs('doeDocsCount').textContent = state.documents.filter(d=>d.target==='DOE' || d.target==='Dossier technique').length;
-      qs('doeTestsCount').textContent = state.doe.tests.length;
-    }
-
-    function updateAutosaveText(message = 'Session active'){
-      const el = qs('autosaveText');
-      if(el) el.textContent = message;
-    }
-
-    function setUiSectionLabels(){
-      document.querySelectorAll('.module-tabs button').forEach(btn => {
-        btn.setAttribute('type','button');
-      });
-      // Onglets VPI
-      bindTabGroup('module-vpi', ['vpi-tab-client','vpi-tab-terrain','vpi-tab-materiel'], [
-        ['vpiClientCard'],
-        ['vpiCaptureCard'],
-        ['vpiEquipmentCard']
-      ]);
-      // Onglets Dossier technique
-      bindTabGroup('module-tech', ['tech-tab-projet','tech-tab-planning','tech-tab-fournitures'], [
-        ['techProjetCard'],
-        ['techPlanningCard'],
-        ['techFournituresCard']
-      ]);
-    }
-
-    function bindTabGroup(moduleId, btnIds, cardGroups){
-      const moduleEl = qs(moduleId);
-      if(!moduleEl) return;
-      const buttons = moduleEl.querySelectorAll('.module-tabs button');
-      buttons.forEach((btn, i) => {
-        btn.addEventListener('click', () => {
-          buttons.forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-        });
-      });
-    }
-
-    function saveSession(showMessage=true){
-      applyDeviceMode();
-      localStorage.setItem('oci_studio_metier_v1', JSON.stringify(state));
-      updateAutosaveText(`Sauvegarde ${new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`);
-      if(showMessage) alert('Session sauvegardée.');
-    }
-
-    function restoreSession(){
-      try{
-        const raw = localStorage.getItem('oci_studio_metier_v1');
-        if(!raw) return;
-        const saved = JSON.parse(raw);
-        Object.assign(state, saved);
-      }catch(e){
-        console.warn(e);
-      }
-      if(!Array.isArray(state.snapshots)) state.snapshots = [];
-      applyDeviceMode();
-    }
-
-    function exportJSON(){
-      const blob = new Blob([JSON.stringify(state,null,2)], { type:'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'oci_studio_metier.json'; a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function createProjectSnapshot(){
-      const snapshot = {
-        id:uid(),
-        date:today(),
-        title:state.tech.number || state.doe.ref || state.vpi.clientCompany || `Dossier ${state.snapshots.length + 1}`,
-        client:state.vpi.clientCompany || '',
-        status:`VPI ${computeCompletion('vpi')}% / DT ${computeCompletion('tech')}% / DOE ${computeCompletion('doe')}%`,
-        payload:JSON.parse(JSON.stringify(state))
-      };
-      delete snapshot.payload.snapshots;
-      state.snapshots.unshift(snapshot);
-      renderPortfolio();
-      saveSession(false);
-      showDemoBubble('Portefeuille de dossiers', 'Un snapshot du dossier courant a été créé pour illustrer une future logique multi-dossiers.');
-    }
-
-    function loadSnapshotById(id){
-      const snap = state.snapshots.find(s => s.id === id);
-      if(!snap) return;
-      const keepSnapshots = [...state.snapshots];
-      Object.keys(state).forEach(k => { if(k !== 'snapshots') delete state[k]; });
-      Object.assign(state, JSON.parse(JSON.stringify(snap.payload)));
-      state.snapshots = keepSnapshots;
-      renderAll();
-      showDemoBubble('Chargement dossier', `Le snapshot « ${snap.title} » a été rechargé dans la maquette.`);
-    }
-
-    function loadProjectSnapshot(){
-      if(!state.snapshots.length){ showDemoBubble('Portefeuille vide', 'Aucun snapshot disponible pour le moment.'); return; }
-      loadSnapshotById(state.snapshots[0].id);
-    }
-
-    function removeSnapshot(id){
-      const idx = state.snapshots.findIndex(s => s.id === id);
-      if(idx >= 0){ state.snapshots.splice(idx,1); renderPortfolio(); saveSession(false); }
-    }
-
-    function renderPortfolio(){
-      const box = qs('portfolioList');
-      if(!box) return;
-      box.innerHTML = state.snapshots.length ? state.snapshots.map(s => `
-        <div class="portfolio-item">
-          <div>
-            <strong>${esc(s.title)}</strong>
-            <div class="meta">${esc(s.client || 'Sans client')} · ${esc(s.date)}</div>
-            <div class="meta">${esc(s.status)}</div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn" onclick="loadSnapshotById('${s.id}')">Charger</button>
-            <button class="btn danger" onclick="removeSnapshot('${s.id}')">Suppr.</button>
-          </div>
-        </div>`).join('') : '<div class="item"><strong>Aucun dossier mémorisé</strong><div class="meta">Crée un snapshot pour simuler un futur portefeuille multi-projets.</div></div>';
-    }
-
-    function importJSON(event){
-      const file = event.target.files?.[0];
-      if(!file) return;
-      const r = new FileReader();
-      r.onload = e => {
-        try{
-          const data = JSON.parse(e.target.result);
-          Object.assign(state, data);
-          if(!Array.isArray(state.snapshots)) state.snapshots = [];
-          renderAll();
-          showDemoBubble('Import JSON', 'Le dossier a bien été importé dans la session courante.');
-        }catch{
-          alert('JSON invalide');
-        }
-      };
-      r.readAsText(file);
-      event.target.value='';
-    }
-
-    function printPreview(){
-      refreshPreview();
-      renderExecutiveSummary();
-      qs('printRoot').innerHTML = `
-        <div style="font-family:Arial,sans-serif;background:#fff;padding:24px;display:grid;gap:18px">
-          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid #dbe5ee;padding-bottom:12px">
-            <div>
-              <div style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#60748a">OCI Connect</div>
-              <h1 style="margin:6px 0 0;font-size:24px">${esc(state.tech.number || state.doe.ref || 'Dossier métier')}</h1>
-              <div style="font-size:13px;color:#5f7288;margin-top:6px">${esc(state.vpi.clientCompany || 'Client non renseigné')} · ${esc(state.vpi.clientContact || '')}</div>
-            </div>
-            <div style="text-align:right;font-size:12px;color:#5f7288">
-              <div>VPI ${computeCompletion('vpi')}%</div>
-              <div>Dossier technique ${computeCompletion('tech')}%</div>
-              <div>DOE ${computeCompletion('doe')}%</div>
-            </div>
-          </div>
-          ${qs('previewPane')?.innerHTML || ''}
-          ${qs('executivePane')?.innerHTML || ''}
-        </div>`;
-      setTimeout(() => window.print(), 80);
-    }
-
-    function renderModuleHealth(){
-      const map = [
-        { id:'module-vpi', pct:computeCompletion('vpi') },
-        { id:'module-tech', pct:computeCompletion('tech') },
-        { id:'module-doe', pct:computeCompletion('doe') }
-      ];
-      map.forEach(x => {
-        const el = qs(x.id);
-        if(!el) return;
-        el.style.borderColor = x.pct >= 75 ? '#b9e6d6' : x.pct >= 40 ? '#d7e4f1' : '#ead7d7';
-      });
-    }
-
-    function renderAll(){
-      renderModuleHealth();
-      renderPortfolio();
-      renderHeroStatus();
-      syncCaptureColor(captureEditor.color);
-      syncCaptureSize(captureEditor.size);
-      syncCaptureText(captureEditor.text || '');
-      renderPhotosForTarget('Dossier technique','techPhotoGrid');
-      renderPhotosForTarget('DOE','doePhotoGrid');
-      renderCaptureSelector();
-      redrawCaptureCanvas();
-      syncFields();
-      renderMetrics();
-      renderVpiEquipment();
-      renderPlanning();
-      renderSupplies();
-      renderDoeDocs();
-      renderTests();
-      renderPhotosForTarget('VPI','vpiPhotoGrid');
-      refreshPreview();
-      renderExecutiveSummary();
-    }
-
-    function init(){
-      setUiSectionLabels();
-      ensureNotebookBase();
-      updateAutosaveText('Session active');
-      initCompactObserver();
-      restoreSession();
-      initCaptureEditor();
-      bindBasicFields();
-      syncFields();
-      renderAll();
-      focusModule('vpi');
-    }
-
-    init();
-  </script>
+  <div class="btn-row">
+    <button class="btn btn-gen" onclick="generate()">⟳ Générer</button>
+    <button class="btn btn-copy" onclick="copyPwd()">⎘ Copier</button>
+  </div>
+
+  <div class="footer">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+    Génération locale via l'API Web Cryptography. Aucune donnée transmise ni stockée. Fermer l'onglet efface tout. Partager le fichier HTML — il fonctionne hors-ligne.
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Copié dans le presse-papiers</div>
+
+<script>
+const UPPER_SAFE   = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const UPPER_FULL   = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER_SAFE   = 'abcdefghjkmnpqrstuvwxyz';
+const LOWER_FULL   = 'abcdefghijklmnopqrstuvwxyz';
+const DIGITS_SAFE  = '23456789';
+const DIGITS_FULL  = '0123456789';
+const SPECIAL_CHARS = '!@#$%^&*()-_=+[]{}|;:,.<>?/~';
+
+let currentPwd = '';
+
+function randInt(max) {
+  const arr = new Uint32Array(1);
+  const limit = Math.floor(0xFFFFFFFF / max) * max;
+  do { crypto.getRandomValues(arr); } while (arr[0] >= limit);
+  return arr[0] % max;
+}
+
+function getPool() {
+  const excl = document.getElementById('noambig').checked;
+  let pool = '';
+  if (document.getElementById('upper').checked)   pool += excl ? UPPER_SAFE   : UPPER_FULL;
+  if (document.getElementById('lower').checked)   pool += excl ? LOWER_SAFE   : LOWER_FULL;
+  if (document.getElementById('digits').checked)  pool += excl ? DIGITS_SAFE  : DIGITS_FULL;
+  if (document.getElementById('special').checked) pool += SPECIAL_CHARS;
+  return pool;
+}
+
+function generate() {
+  const warn = document.getElementById('warn');
+  const pool = getPool();
+  if (!pool) {
+    warn.textContent = 'Sélectionne au moins un type de caractère.';
+    setPwd(''); return;
+  }
+  warn.textContent = '';
+  const len = +document.getElementById('length').value;
+  let pwd = '';
+  for (let i = 0; i < len; i++) pwd += pool[randInt(pool.length)];
+  setPwd(pwd);
+}
+
+function setPwd(pwd) {
+  currentPwd = pwd;
+  const el = document.getElementById('pwd');
+  if (!pwd) {
+    el.textContent = 'Clique sur Générer ↓';
+    el.classList.add('empty');
+  } else {
+    el.textContent = pwd;
+    el.classList.remove('empty');
+  }
+  updateStrength(pwd);
+}
+
+function updateStrength(pwd) {
+  const fill  = document.getElementById('sfill');
+  const label = document.getElementById('slabel');
+  if (!pwd) { fill.style.width = '0%'; label.textContent = '—'; return; }
+  let s = 0;
+  const l = pwd.length;
+  if (l >= 8)  s++;
+  if (l >= 12) s++;
+  if (l >= 16) s++;
+  if (l >= 24) s++;
+  if (/[A-Z]/.test(pwd))      s++;
+  if (/[a-z]/.test(pwd))      s++;
+  if (/[0-9]/.test(pwd))      s++;
+  if (/[^A-Za-z0-9]/.test(pwd)) s++;
+  const pct = Math.round((s / 8) * 100);
+  fill.style.width = pct + '%';
+  if      (pct < 38) { fill.style.background = '#f87171'; label.style.color = '#f87171'; label.textContent = 'faible'; }
+  else if (pct < 63) { fill.style.background = '#f59e0b'; label.style.color = '#f59e0b'; label.textContent = 'moyen'; }
+  else if (pct < 88) { fill.style.background = '#22d3a0'; label.style.color = '#22d3a0'; label.textContent = 'fort'; }
+  else               { fill.style.background = '#22d3a0'; label.style.color = '#22d3a0'; label.textContent = 'très fort'; }
+}
+
+function onLen() {
+  document.getElementById('lenout').textContent = document.getElementById('length').value;
+  if (currentPwd) generate();
+}
+
+function autoGen() {
+  if (currentPwd) generate();
+}
+
+function copyPwd() {
+  if (!currentPwd) { generate(); return; }
+  const toast = document.getElementById('toast');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(currentPwd).then(() => showToast('✓ Copié dans le presse-papiers'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = currentPwd;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('✓ Copié');
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+generate();
+</script>
 </body>
 </html>
