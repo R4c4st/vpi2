@@ -1,581 +1,83 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Générateur de mot de passe — Sécurisé</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700&display=swap');
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg: #0d0d0f;
-    --surface: #16161a;
-    --surface2: #1e1e24;
-    --border: rgba(255,255,255,0.08);
-    --border2: rgba(255,255,255,0.14);
-    --text: #f0eff4;
-    --muted: #7a7a8a;
-    --accent: #6c63ff;
-    --accent2: #a78bfa;
-    --green: #22d3a0;
-    --amber: #f59e0b;
-    --red: #f87171;
-    --mono: 'JetBrains Mono', monospace;
-    --sans: 'Syne', sans-serif;
-  }
-
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2rem 1rem;
-    position: relative;
-    overflow-x: hidden;
-  }
-
-  body::before {
-    content: '';
-    position: fixed;
-    top: -40%;
-    left: -20%;
-    width: 60vw;
-    height: 60vw;
-    background: radial-gradient(ellipse, rgba(108,99,255,0.12) 0%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  body::after {
-    content: '';
-    position: fixed;
-    bottom: -30%;
-    right: -10%;
-    width: 50vw;
-    height: 50vw;
-    background: radial-gradient(ellipse, rgba(167,139,250,0.07) 0%, transparent 70%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  .card {
-    position: relative;
-    z-index: 1;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 2.5rem;
-    width: 100%;
-    max-width: 520px;
-    box-shadow: 0 0 0 1px rgba(108,99,255,0.08), 0 32px 64px rgba(0,0,0,0.5);
-  }
-
-  .header {
-    margin-bottom: 2rem;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-family: var(--mono);
-    color: var(--accent2);
-    background: rgba(108,99,255,0.12);
-    border: 1px solid rgba(108,99,255,0.25);
-    border-radius: 100px;
-    padding: 4px 12px;
-    margin-bottom: 14px;
-    letter-spacing: 0.05em;
-  }
-
-  .badge::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 6px var(--green);
-  }
-
-  h1 {
-    font-size: 24px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--text);
-    line-height: 1.2;
-  }
-
-  h1 span { color: var(--accent2); }
-
-  .subtitle {
-    font-size: 13px;
-    color: var(--muted);
-    margin-top: 6px;
-    font-family: var(--mono);
-  }
-
-  /* Password output */
-  .pwd-box {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px 14px;
-    margin-bottom: 1rem;
-    cursor: pointer;
-    transition: border-color 0.2s;
-    position: relative;
-  }
-
-  .pwd-box:hover { border-color: var(--border2); }
-
-  .pwd-label {
-    font-size: 10px;
-    font-family: var(--mono);
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-  }
-
-  .pwd-text {
-    font-family: var(--mono);
-    font-size: 17px;
-    font-weight: 500;
-    word-break: break-all;
-    line-height: 1.7;
-    color: var(--text);
-    min-height: 28px;
-    letter-spacing: 0.04em;
-  }
-
-  .pwd-text.empty { color: var(--muted); font-size: 13px; }
-
-  /* Strength bar */
-  .strength-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 1.5rem;
-  }
-
-  .strength-track {
-    flex: 1;
-    height: 3px;
-    background: rgba(255,255,255,0.06);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .strength-fill {
-    height: 100%;
-    border-radius: 2px;
-    transition: width 0.3s ease, background 0.3s ease;
-    width: 0%;
-  }
-
-  .strength-text {
-    font-size: 11px;
-    font-family: var(--mono);
-    min-width: 70px;
-    text-align: right;
-    color: var(--muted);
-    letter-spacing: 0.04em;
-  }
-
-  /* Section */
-  .section { margin-bottom: 1.5rem; }
-
-  .section-title {
-    font-size: 11px;
-    font-family: var(--mono);
-    color: var(--muted);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-  }
-
-  /* Slider */
-  .slider-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .len-val {
-    font-family: var(--mono);
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--accent2);
-    min-width: 36px;
-    text-align: right;
-    line-height: 1;
-  }
-
-  input[type=range] {
-    flex: 1;
-    -webkit-appearance: none;
-    height: 3px;
-    background: var(--border2);
-    border-radius: 2px;
-    outline: none;
-    cursor: pointer;
-  }
-
-  input[type=range]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--accent);
-    border: 3px solid var(--bg);
-    box-shadow: 0 0 0 1px var(--accent);
-    cursor: pointer;
-    transition: transform 0.15s;
-  }
-
-  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
-  input[type=range]::-moz-range-thumb {
-    width: 18px; height: 18px; border-radius: 50%;
-    background: var(--accent); border: 3px solid var(--bg);
-    cursor: pointer;
-  }
-
-  /* Checkboxes */
-  .checks-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .check-label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
-    cursor: pointer;
-    font-size: 13px;
-    color: var(--muted);
-    transition: border-color 0.15s, color 0.15s, background 0.15s;
-    user-select: none;
-    position: relative;
-  }
-
-  .check-label:hover { border-color: var(--border2); color: var(--text); }
-
-  .check-label input { display: none; }
-
-  .check-box {
-    width: 16px;
-    height: 16px;
-    border: 1.5px solid var(--border2);
-    border-radius: 4px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-    background: transparent;
-  }
-
-  .check-label input:checked ~ .check-box {
-    background: var(--accent);
-    border-color: var(--accent);
-  }
-
-  .check-label input:checked ~ .check-box::after {
-    content: '';
-    width: 8px;
-    height: 8px;
-    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 10 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 4l3 3 5-6' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-  }
-
-  .check-label input:checked ~ .check-box + span { color: var(--text); }
-
-  .check-label input:checked + .check-box { background: var(--accent); border-color: var(--accent); }
-  .check-label:has(input:checked) {
-    border-color: rgba(108,99,255,0.35);
-    background: rgba(108,99,255,0.08);
-    color: var(--text);
-  }
-
-  .checks-full { grid-column: 1 / -1; }
-
-  /* Buttons */
-  .btn-row { display: flex; gap: 10px; margin-top: 1.5rem; }
-
-  .btn {
-    flex: 1;
-    padding: 13px;
-    border-radius: 10px;
-    font-family: var(--sans);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-    transition: all 0.15s;
-    letter-spacing: 0.01em;
-  }
-
-  .btn-gen {
-    background: var(--accent);
-    color: #fff;
-    box-shadow: 0 4px 20px rgba(108,99,255,0.35);
-  }
-
-  .btn-gen:hover { background: #7c74ff; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(108,99,255,0.45); }
-  .btn-gen:active { transform: scale(0.98); }
-
-  .btn-copy {
-    background: var(--surface2);
-    color: var(--text);
-    border: 1px solid var(--border);
-  }
-
-  .btn-copy:hover { border-color: var(--border2); background: rgba(255,255,255,0.05); }
-  .btn-copy:active { transform: scale(0.98); }
-
-  /* Copy toast */
-  .toast {
-    position: fixed;
-    bottom: 2rem;
-    left: 50%;
-    transform: translateX(-50%) translateY(20px);
-    background: var(--green);
-    color: #0a2e22;
-    font-family: var(--mono);
-    font-size: 13px;
-    font-weight: 600;
-    padding: 10px 20px;
-    border-radius: 100px;
-    opacity: 0;
-    transition: all 0.25s ease;
-    pointer-events: none;
-    white-space: nowrap;
-  }
-
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-  /* Warning */
-  .warn {
-    font-size: 12px;
-    font-family: var(--mono);
-    color: var(--red);
-    margin-top: 8px;
-    min-height: 16px;
-  }
-
-  /* Footer */
-  .footer {
-    margin-top: 1.75rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--border);
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 11.5px;
-    font-family: var(--mono);
-    color: var(--muted);
-    line-height: 1.6;
-  }
-
-  .footer svg { flex-shrink: 0; margin-top: 1px; }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'">
+<title>SnapNote</title>
+<meta name="description" content="Relevés de terrain : photos annotées, matériel, checklists, mémos vocaux et rapports PDF.">
+<meta name="theme-color" content="#0d1d3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<main id="app">
+  <section class="view on" data-view="home" id="v-home"></section>
+  <section class="view" data-view="project" id="v-project"></section>
+  <section class="view" data-view="editor" id="v-editor"></section>
+  <section class="view" data-view="settings" id="v-settings"></section>
+</main>
+<noscript><p style="padding:24px">SnapNote a besoin de JavaScript pour fonctionner.</p></noscript>
 
-<div class="card">
-  <div class="header">
-    <div class="badge">crypto.getRandomValues · local only</div>
-    <h1>Générateur de<br><span>mot de passe</span></h1>
-    <p class="subtitle">100% local · zéro trace · zéro réseau</p>
-  </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/></symbol>
+  <symbol id="i-hl" viewBox="0 0 24 24"><path d="M9 15l-3 3h5l1-1M10 14l7-9 3 3-8 8zM4 21h16"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 19L19 5M9 5h10v10"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></symbol>
+  <symbol id="i-ellipse" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6"/></symbol>
+  <symbol id="i-cote" viewBox="0 0 24 24"><path d="M4 7v10M20 7v10M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></symbol>
+  <symbol id="i-sym" viewBox="0 0 24 24"><path d="M3 4h7v7H3zM14 4h7v7h-7zM3 14h7v7H3z"/><circle cx="17.5" cy="17.5" r="3.5"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M9 20h11M3.600 14.400l9-9a2 2 0 0 1 2.800 0l3.200 3.200a2 2 0 0 1 0 2.800L11 19H8.200zM8 10l6 6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="1.500" fill="currentColor"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.800"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.500" cy="9.500" r="1.500"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chevR" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 13a7.500 7.500 0 0 0 0-2l2-1.500-2-3.500-2.400 1a7 7 0 0 0-1.700-1L15 3h-4l-.3 2.500a7 7 0 0 0-1.700 1l-2.400-1-2 3.500 2 1.500a7.500 7.500 0 0 0 0 2l-2 1.500 2 3.500 2.400-1a7 7 0 0 0 1.700 1L11 21h4l.3-2.500a7 7 0 0 0 1.700-1l2.400 1 2-3.500z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.500 8h7M8.500 12h7M8.500 16h4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.500-7-12a7 7 0 0 1 14 0c0 5.500-7 12-7 12z"/><circle cx="12" cy="9" r="2.500"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.600" fill="currentColor"/><circle cx="12" cy="12" r="1.600" fill="currentColor"/><circle cx="19" cy="12" r="1.600" fill="currentColor"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-zone" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M11 6h9M11 12h9M11 18h9"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17.500v.1"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 17c3-1 4-9 6-9s0 9 2 9 2-5 4-5 1 4 3 4 2-1 3-2M3 21h18"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><path d="M4 5h6l2 2h8v12H4zM12 10v2M12 14v2"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M10 6l6 6-6 6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.500-4.500L4 8M4 4v4h4M4 13a8 8 0 0 0 14.500 4.500L20 16M20 20v-4h-4"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 14h18"/></symbol>
+</svg>
 
-  <div class="pwd-box" onclick="copyPwd()" title="Cliquer pour copier">
-    <div class="pwd-label">Résultat</div>
-    <div class="pwd-text empty" id="pwd">Clique sur Générer ↓</div>
-  </div>
-
-  <div class="strength-row">
-    <div class="strength-track"><div class="strength-fill" id="sfill"></div></div>
-    <span class="strength-text" id="slabel">—</span>
-  </div>
-
-  <div class="section">
-    <div class="section-title">Longueur</div>
-    <div class="slider-row">
-      <input type="range" id="length" min="6" max="64" value="16" step="1" oninput="onLen()">
-      <span class="len-val" id="lenout">16</span>
-    </div>
-  </div>
-
-  <div class="section">
-    <div class="section-title">Composition</div>
-    <div class="checks-grid">
-      <label class="check-label">
-        <input type="checkbox" id="upper" checked onchange="autoGen()">
-        <div class="check-box"></div>
-        <span>Majuscules</span>
-      </label>
-      <label class="check-label">
-        <input type="checkbox" id="lower" checked onchange="autoGen()">
-        <div class="check-box"></div>
-        <span>Minuscules</span>
-      </label>
-      <label class="check-label">
-        <input type="checkbox" id="digits" checked onchange="autoGen()">
-        <div class="check-box"></div>
-        <span>Chiffres</span>
-      </label>
-      <label class="check-label">
-        <input type="checkbox" id="special" onchange="autoGen()">
-        <div class="check-box"></div>
-        <span>Spéciaux</span>
-      </label>
-      <label class="check-label checks-full">
-        <input type="checkbox" id="noambig" checked onchange="autoGen()">
-        <div class="check-box"></div>
-        <span>Exclure les ambigus (0, O, I, l, 1)</span>
-      </label>
-    </div>
-    <div class="warn" id="warn"></div>
-  </div>
-
-  <div class="btn-row">
-    <button class="btn btn-gen" onclick="generate()">⟳ Générer</button>
-    <button class="btn btn-copy" onclick="copyPwd()">⎘ Copier</button>
-  </div>
-
-  <div class="footer">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-    </svg>
-    Génération locale via l'API Web Cryptography. Aucune donnée transmise ni stockée. Fermer l'onglet efface tout. Partager le fichier HTML — il fonctionne hors-ligne.
-  </div>
-</div>
-
-<div class="toast" id="toast">✓ Copié dans le presse-papiers</div>
-
-<script>
-const UPPER_SAFE   = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const UPPER_FULL   = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const LOWER_SAFE   = 'abcdefghjkmnpqrstuvwxyz';
-const LOWER_FULL   = 'abcdefghijklmnopqrstuvwxyz';
-const DIGITS_SAFE  = '23456789';
-const DIGITS_FULL  = '0123456789';
-const SPECIAL_CHARS = '!@#$%^&*()-_=+[]{}|;:,.<>?/~';
-
-let currentPwd = '';
-
-function randInt(max) {
-  const arr = new Uint32Array(1);
-  const limit = Math.floor(0xFFFFFFFF / max) * max;
-  do { crypto.getRandomValues(arr); } while (arr[0] >= limit);
-  return arr[0] % max;
-}
-
-function getPool() {
-  const excl = document.getElementById('noambig').checked;
-  let pool = '';
-  if (document.getElementById('upper').checked)   pool += excl ? UPPER_SAFE   : UPPER_FULL;
-  if (document.getElementById('lower').checked)   pool += excl ? LOWER_SAFE   : LOWER_FULL;
-  if (document.getElementById('digits').checked)  pool += excl ? DIGITS_SAFE  : DIGITS_FULL;
-  if (document.getElementById('special').checked) pool += SPECIAL_CHARS;
-  return pool;
-}
-
-function generate() {
-  const warn = document.getElementById('warn');
-  const pool = getPool();
-  if (!pool) {
-    warn.textContent = 'Sélectionne au moins un type de caractère.';
-    setPwd(''); return;
-  }
-  warn.textContent = '';
-  const len = +document.getElementById('length').value;
-  let pwd = '';
-  for (let i = 0; i < len; i++) pwd += pool[randInt(pool.length)];
-  setPwd(pwd);
-}
-
-function setPwd(pwd) {
-  currentPwd = pwd;
-  const el = document.getElementById('pwd');
-  if (!pwd) {
-    el.textContent = 'Clique sur Générer ↓';
-    el.classList.add('empty');
-  } else {
-    el.textContent = pwd;
-    el.classList.remove('empty');
-  }
-  updateStrength(pwd);
-}
-
-function updateStrength(pwd) {
-  const fill  = document.getElementById('sfill');
-  const label = document.getElementById('slabel');
-  if (!pwd) { fill.style.width = '0%'; label.textContent = '—'; return; }
-  let s = 0;
-  const l = pwd.length;
-  if (l >= 8)  s++;
-  if (l >= 12) s++;
-  if (l >= 16) s++;
-  if (l >= 24) s++;
-  if (/[A-Z]/.test(pwd))      s++;
-  if (/[a-z]/.test(pwd))      s++;
-  if (/[0-9]/.test(pwd))      s++;
-  if (/[^A-Za-z0-9]/.test(pwd)) s++;
-  const pct = Math.round((s / 8) * 100);
-  fill.style.width = pct + '%';
-  if      (pct < 38) { fill.style.background = '#f87171'; label.style.color = '#f87171'; label.textContent = 'faible'; }
-  else if (pct < 63) { fill.style.background = '#f59e0b'; label.style.color = '#f59e0b'; label.textContent = 'moyen'; }
-  else if (pct < 88) { fill.style.background = '#22d3a0'; label.style.color = '#22d3a0'; label.textContent = 'fort'; }
-  else               { fill.style.background = '#22d3a0'; label.style.color = '#22d3a0'; label.textContent = 'très fort'; }
-}
-
-function onLen() {
-  document.getElementById('lenout').textContent = document.getElementById('length').value;
-  if (currentPwd) generate();
-}
-
-function autoGen() {
-  if (currentPwd) generate();
-}
-
-function copyPwd() {
-  if (!currentPwd) { generate(); return; }
-  const toast = document.getElementById('toast');
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(currentPwd).then(() => showToast('✓ Copié dans le presse-papiers'));
-  } else {
-    const ta = document.createElement('textarea');
-    ta.value = currentPwd;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    showToast('✓ Copié');
-  }
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2200);
-}
-
-generate();
-</script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
